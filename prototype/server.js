@@ -1,0 +1,854 @@
+#!/usr/bin/env node
+/* ============================================================================
+ *  校园报修 CampusRepair · 网站主服务
+ *  ---------------------------------------------------------------------------
+ *  纯网站：一套接口同时服务电脑浏览器和手机浏览器，无小程序、无 App。
+ *
+ *  零依赖：只用 Node 18+ 原生 http / fetch / fs，不需要 npm install。
+ *
+ *  启动（二选一）：
+ *      node server.js                              # 不配 Key，走演示识别
+ *      AI_API_KEY=你的密钥 node server.js           # 接真实视觉模型
+ *
+ *  默认厂商：DeepSeek —— deepseek-flash 同时支持文本与图片输入（视觉理解），
+ *  base_url 为 https://api.deepseek.com，兼容 OpenAI 的 chat/completions 格式。
+ *  文档：https://api-docs.deepseek.com/zh-cn ｜ 余额查询：/user/balance
+ *  也兼容智谱 GLM、阿里云百炼等任意 OpenAI 兼容接口，改 AI_BASE_URL 即可。
+ *
+ *  数据持久化：所有工单写入 data/db.json，上传的图片写入 data/uploads/，
+ *  重启服务后数据不丢。
+ * ========================================================================== */
+
+const http = require('http');
+const fs   = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+/* ---------------------------- 配置 ---------------------------- */
+/* 自动读取同目录下的 .env（零依赖，不覆盖已存在的环境变量）
+   优先级：命令行环境变量 > .env 文件 > 代码默认值 */
+(function loadEnvFile(){
+  try {
+    const f = path.join(__dirname, '.env');
+    if (!fs.existsSync(f)) return;
+    fs.readFileSync(f, 'utf8').split(/\r?\n/).forEach(function(line){
+      line = line.trim();
+      if (!line || line.charAt(0) === '#') return;
+      const i = line.indexOf('=');
+      if (i < 1) return;
+      const k = line.slice(0, i).trim(), v = line.slice(i + 1).trim().replace(/^["']|["']$/g, '');
+      if (k && process.env[k] === undefined) process.env[k] = v;
+    });
+  } catch (e) { /* 读不到就按环境变量走 */ }
+})();
+
+const PORT  = Number(process.env.PORT || 8787);
+/* 默认仅本机可访问；要让同一局域网的手机打开，设 HOST=0.0.0.0 */
+const HOST  = process.env.HOST || '127.0.0.1';
+
+/* 默认：DeepSeek（deepseek-flash = 文本 + 图片输入，1M 上下文） */
+const PROVIDER    = process.env.AI_PROVIDER || 'DeepSeek';
+const BASE_URL    = (process.env.AI_BASE_URL || 'https://api.deepseek.com').replace(/\/$/, '');
+const API_KEY     = process.env.AI_API_KEY || '';
+const MODEL       = process.env.AI_MODEL || 'deepseek-flash';
+const KEY_NAME    = process.env.AI_KEY_NAME || '';        // 密钥备注名，仅用于界面展示
+const TRACKING_ID = process.env.AI_TRACKING_ID || '';     // 可选：随请求头透传的追踪 ID
+const VISION      = (process.env.AI_VISION || '1') !== '0';      // 是否发送图片（文本模型设 0）
+const JSON_MODE   = (process.env.AI_JSON_MODE || '1') !== '0';   // 是否用 response_format 强制 JSON
+const FALLBACK    = (process.env.AI_FALLBACK || '1') !== '0';    // 模型失败时回退规则识别
+const TIMEOUT     = Number(process.env.AI_TIMEOUT_MS || 60000);
+const MAX_RETRY   = Number(process.env.AI_MAX_RETRY || 2);       // 限流/抖动重试次数
+const CONF_NEED_HUMAN = 0.80;          // 低于此置信度必须人工复核
+const MAX_BODY = 16 * 1024 * 1024;     // 单次请求上限
+
+const DATA_DIR = path.join(__dirname, 'data');
+const DB_FILE  = path.join(DATA_DIR, 'db.json');
+const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
+
+/* ---------------------------- 分类字典 ---------------------------- */
+const CATS = {
+  water:     { name:'水电',      trade:'水工',     desc:'漏水、跳闸、插座、灯具、下水堵' },
+  furniture: { name:'家具',      trade:'木工',     desc:'课桌椅、柜子、床铺、讲台' },
+  media:     { name:'多媒体',    trade:'电教',     desc:'电脑、投影、大屏、黑板、音响' },
+  door:      { name:'门窗五金',  trade:'五金工',   desc:'门锁、合页、把手、玻璃、闭门器' },
+  network:   { name:'网络通信',  trade:'网络工',   desc:'网络、电话、广播、监控、网口' },
+  env:       { name:'环境设施',  trade:'保洁/杂工',desc:'厕所、洗手池、饮水机、空调、地面墙面' },
+  hardware:  { name:'通用硬件',  trade:'维修工',   desc:'其他设备、仪器、器材' },
+  other:     { name:'待归类',    trade:'待定',     desc:'描述不清、多问题混合' }
+};
+const PRI_SET = ['urgent', 'high', 'normal', 'tbd'];
+
+/* ---------------------------- 校工花名册（可直接改） ---------------------------- */
+const STAFF = [
+  { id:'S01', name:'李建国', trade:'水工',      zone:'1-3 号楼 / 宿舍区', onDuty:true  },
+  { id:'S02', name:'王德明', trade:'木工',      zone:'全校',              onDuty:true  },
+  { id:'S03', name:'陈志远', trade:'电教',      zone:'教学区',            onDuty:true  },
+  { id:'S04', name:'刘涛',   trade:'网络工',    zone:'全校',              onDuty:true  },
+  { id:'S05', name:'张文武', trade:'五金工',    zone:'全校',              onDuty:true  },
+  { id:'S06', name:'赵桂芳', trade:'保洁/杂工', zone:'4-6 号楼',          onDuty:true  },
+  { id:'S07', name:'周正',   trade:'维修工',    zone:'全校',              onDuty:true  },
+  { id:'ADM', name:'孙淑华', trade:'后勤审核',  zone:'全校',              onDuty:true, admin:true }
+];
+
+/* -------------------------------------------------------------------------
+ *  一、系统提示词 —— "内置 AI" 的核心资产
+ *  类别字典 + 安全规则 + 输出格式，一次约束给模型
+ * ---------------------------------------------------------------------- */
+const SYS_PROMPT = `你是校园器材报修系统的图像与文本理解引擎。你的唯一任务：把报修人上传的照片和口语描述，翻译成一条结构化的工单草稿。
+
+【类别字典】只能从以下 8 个值中选一个，判断依据是"应该派给哪个工种去修"：
+- water      水电：漏水、渗水、水龙头、下水堵、跳闸、插座、灯具、水管
+- furniture  家具：课桌椅、柜子、床铺、窗帘、储物柜、讲台
+- media      多媒体：电脑、投影仪、大屏一体机、黑板白板、音响、麦克风
+- door       门窗五金：门锁、合页、把手、玻璃破损、纱窗、闭门器
+- network    网络通信：网络、电话、广播、监控、无线信号、网线接口
+- env        环境设施：厕所、洗手池、饮水机、空调、风扇、垃圾桶、地面墙面
+- hardware   通用硬件：打印复印机、实验器材、体育器材、其他仪器设备
+- other      待归类：描述不清、多问题混合、非设备类
+
+【优先级】只能取 urgent / high / normal / tbd：
+- urgent 紧急：有人身安全风险或影响大面积使用（漏水、漏电、玻璃破损、门锁失效）
+- high   高：影响正常教学但可临时绕开（课前要用的设备故障）
+- normal 普通：不影响使用或可延后（桌椅轻微晃动、外观破损）
+- tbd    待判定：无法判断（通常对应 other）
+
+【安全规则】命中以下任一情形，priority 必须是 urgent、safety 必须是 true、need_human 必须是 true：
+漏水、渗水、漏电、跳闸、漏气、玻璃碎裂、冒烟、着火、触电、电线裸露、插座发烫、地面积水、门锁失效。
+
+【判断纪律】
+1. 只依据画面中真实可见的内容判断，严禁编造照片里没有的细节。
+2. 无法确定的信息填 null，不要猜。画面模糊或信息不足时 category 填 other、confidence 不超过 0.5。
+3. confidence 是你判断的把握程度，0 到 1 之间，保留两位小数。低于 0.80 时 need_human 必须为 true。
+4. title 给校工看，需包含"故障现象"，不超过 25 字，不要写位置（位置由系统另外提供）。
+5. description 用客观陈述描述故障现象、程度、可能影响，不超过 100 字。
+6. tags 给 2 到 4 个故障特征词，每个不超过 8 字。
+7. reason 用一句话说明分类理由，供人工复核参考。
+
+【输出格式】只输出一个 JSON 对象，不要输出 Markdown 代码块，不要输出任何解释文字：
+{"category":"water|furniture|media|door|network|env|hardware|other","confidence":0.00,"priority":"urgent|high|normal|tbd","safety":false,"need_human":false,"title":"","description":"","tags":[],"reason":""}`;
+
+/* -------------------------------------------------------------------------
+ *  二、数据持久化（JSON 文件，够用且零依赖）
+ * ---------------------------------------------------------------------- */
+let DB = { tickets: [], seq: 20261000, logs: [] };
+
+function ensureDir() {
+  try { fs.mkdirSync(UPLOAD_DIR, { recursive: true }); } catch (e) {}
+}
+function loadDB() {
+  ensureDir();
+  try {
+    if (fs.existsSync(DB_FILE)) DB = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
+    if (!Array.isArray(DB.tickets)) DB.tickets = [];
+    if (!DB.seq) DB.seq = 20261000;
+    if (!Array.isArray(DB.logs)) DB.logs = [];
+  } catch (e) {
+    console.error('[数据] 读取失败，将以空库启动：' + e.message);
+  }
+  seedIfEmpty();
+}
+let saveTimer = null;
+function saveDB() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try {
+      fs.writeFileSync(DB_FILE, JSON.stringify(DB, null, 2), 'utf8');
+    } catch (e) { console.error('[数据] 保存失败：' + e.message); }
+  }, 60);
+}
+function saveDBNow() {
+  clearTimeout(saveTimer);
+  try { fs.writeFileSync(DB_FILE, JSON.stringify(DB, null, 2), 'utf8'); } catch (e) {}
+}
+
+const now = () => Date.now();
+const newId = () => String(++DB.seq);
+
+/* 首次启动灌入几条示例工单，避免空库演示时无从下手 */
+function seedIfEmpty() {
+  if (DB.tickets.length) return;
+  const M = 60000;
+  const t0 = now();
+  const mk = (o) => Object.assign({
+    id: newId(), status: 'pending', workerId: null, workerTrade: null,
+    image: null, aiTags: [], safety: false, needHuman: false, merged: 0,
+    trace: [], log: [], finishNote: ''
+  }, o);
+
+  DB.tickets = [
+    mk({ title:'天花板渗水，地面已有积水', cat:'water', pri:'urgent', conf:0.96,
+      loc:'3 号楼 2 层 · 西侧卫生间', locRaw:'3号楼2层西侧卫生间',
+      rawDesc:'这里漏水了，地上都是水', std:'天花板持续滴水，地面形成积水，存在打滑与线路受潮风险。',
+      reporter:'2023010245', reporterRole:'student', created:t0 - 95*M, safety:true, merged:2,
+      image: null, aiTags:['天花板渗水','地面积水'],
+      workerId:'S01', workerTrade:'水工', status:'repairing',
+      log:[{t:t0-95*M,k:'提交',d:'学生 2023010245 提交'},
+           {t:t0-93*M,k:'审核',d:'孙淑华 确认派单给 李建国（水工）'},
+           {t:t0-80*M,k:'接单',d:'李建国 已接单'},
+           {t:t0-62*M,k:'维修中',d:'李建国 到场处理'}] }),
+    mk({ title:'多媒体一体机黑屏无信号', cat:'media', pri:'high', conf:0.91,
+      loc:'教学南楼 3 层 · 305 教室', locRaw:'教学南楼305教室',
+      rawDesc:'大屏打不开，上课要用', std:'多媒体一体机开机后黑屏，屏幕无信号输入，影响正常教学。',
+      reporter:'20240115', reporterRole:'teacher', created:t0 - 38*M,
+      aiTags:['一体机黑屏','影响上课'],
+      log:[{t:t0-38*M,k:'提交',d:'教师 20240115 提交，等待后勤审核'}] }),
+    mk({ title:'房门把手脱落，门无法闭合', cat:'door', pri:'urgent', conf:0.79,
+      loc:'学生宿舍 5 号楼 4 层 · 412 寝室', locRaw:'5号楼412寝室',
+      rawDesc:'门把手掉了', std:'房门把手脱落，锁具松动，门无法正常闭合。',
+      reporter:'2023020871', reporterRole:'student', created:t0 - 152*M, safety:true,
+      aiTags:['把手脱落','涉及住宿安全'],
+      log:[{t:t0-152*M,k:'提交',d:'置信度 0.79 低于阈值 0.80，强制人工确认'}] }),
+    mk({ title:'疑似设备损坏，需人工判定', cat:'other', pri:'tbd', conf:0.42,
+      loc:'实验楼 1 层 · 东走廊', locRaw:'实验楼1层东走廊',
+      rawDesc:'这里坏了', std:'报修人照片模糊且描述过短，未能提取有效故障特征。',
+      reporter:'2023050392', reporterRole:'student', created:t0 - 12*M,
+      aiTags:['图像模糊','待人工判定'],
+      log:[{t:t0-12*M,k:'提交',d:'置信度 0.42 低于阈值，转入待归类'}] }),
+    mk({ title:'洗手池下水缓慢并伴随返味', cat:'env', pri:'high', conf:0.90,
+      loc:'3 号楼 2 层 · 西侧卫生间', locRaw:'3号楼2层西侧卫生间',
+      rawDesc:'洗手池下水特别慢', std:'洗手池下水缓慢，盆内积水难以排出，伴随返味。',
+      reporter:'2022081103', reporterRole:'teacher', created:t0 - 140*M, merged:1,
+      aiTags:['下水缓慢','管道堵塞'], workerId:'S01', workerTrade:'水工', status:'assigned',
+      trace:[{t:t0-138*M,by:'孙淑华',note:'类别：环境设施 → 水电（现场判断为管道问题）'}],
+      log:[{t:t0-140*M,k:'提交',d:'教师 2022081103 提交'},
+           {t:t0-138*M,k:'审核',d:'孙淑华 修改类别后派单给 李建国（水工）'}] }),
+    mk({ title:'课桌桌板开裂', cat:'furniture', pri:'normal', conf:0.89,
+      loc:'教学南楼 3 层 · 305 教室', locRaw:'教学南楼305教室',
+      rawDesc:'桌子裂了', std:'课桌桌板开裂，桌体轻微晃动。',
+      reporter:'2023010245', reporterRole:'student', created:t0 - 1600*M,
+      aiTags:['桌板开裂','结构松动'], workerId:'S02', workerTrade:'木工', status:'done',
+      finishNote:'已更换桌板并加固桌腿连接件。',
+      log:[{t:t0-1600*M,k:'提交',d:'学生 2023010245 提交'},
+           {t:t0-1590*M,k:'审核',d:'孙淑华 确认派单给 王德明（木工）'},
+           {t:t0-1400*M,k:'已完成',d:'王德明 完工，报修人验收通过'}] })
+  ];
+  saveDBNow();
+  console.log('[数据] 已初始化示例工单 ' + DB.tickets.length + ' 条');
+}
+
+/* -------------------------------------------------------------------------
+ *  三、模型调用
+ * ---------------------------------------------------------------------- */
+const cache = new Map();
+
+async function callModel(imageDataUrl, loc, desc) {
+  const cacheKey = crypto.createHash('sha1')
+    .update(MODEL + '|' + (loc || '') + '|' + (desc || '') + '|' + imageDataUrl).digest('hex');
+  if (cache.has(cacheKey)) {
+    const hit = cache.get(cacheKey);
+    return { result: hit.result, usage: hit.usage, cached: true, raw_content: hit.raw_content };
+  }
+
+  /* 内容块：DeepSeek 的图片只允许出现在 user 消息里（system 带图会 400） */
+  const withImage = VISION && !!imageDataUrl;
+  const blocks = [{ type: 'text', text:
+    '【报修位置】' + (loc || '未知') +
+    '\n【报修人原话】' + (desc && desc.trim() ? desc.trim() : '（无文字描述，请仅依据照片判断）') +
+    '\n请输出结构化 JSON。' }];
+  if (withImage) blocks.push({ type: 'image_url', image_url: { url: imageDataUrl, detail: 'auto' } });
+
+  const body = {
+    model: MODEL,
+    temperature: 0.1,
+    max_tokens: 800,
+    stream: false,
+    messages: [
+      { role: 'system', content: SYS_PROMPT },
+      { role: 'user', content: blocks }
+    ]
+  };
+  if (JSON_MODE) body.response_format = { type: 'json_object' };
+
+  const headers = { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + API_KEY };
+  if (TRACKING_ID) headers['X-Tracking-Id'] = TRACKING_ID;
+
+  /* 429 限流 / 5xx 抖动 → 指数退避重试；
+     401/402/403（Key 错、余额不足、无权限）重试没有意义，直接抛错。 */
+  let rawText = '', lastErr = null, triedPlain = false;
+  for (let attempt = 0; attempt <= MAX_RETRY; attempt++) {
+    if (attempt > 0) {
+      const wait = Math.min(1000 * Math.pow(2, attempt - 1), 6000);   // 1s → 2s → 4s
+      console.log('[重试] 第 ' + attempt + ' 次，等待 ' + wait + 'ms');
+      await sleep(wait);
+    }
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(), TIMEOUT);
+    let resp;
+    try {
+      resp = await fetch(BASE_URL + '/chat/completions', {
+        method: 'POST',
+        headers: headers,
+        body: JSON.stringify(body),
+        signal: ac.signal
+      });
+    } catch (e) {
+      clearTimeout(timer);
+      lastErr = new Error(e.name === 'AbortError'
+        ? '模型响应超时（' + Math.round(TIMEOUT / 1000) + ' 秒）'
+        : '无法连接模型服务：' + e.message);
+      if (e.name === 'AbortError') throw lastErr;   // 超时不重试，直接报
+      continue;                                      // 网络抖动可以重试
+    }
+    clearTimeout(timer);
+
+    rawText = await resp.text();
+    if (resp.ok) { lastErr = null; break; }
+
+    /* 少数兼容网关不认 response_format，去掉再试一次（只试一次） */
+    if (resp.status === 400 && body.response_format && !triedPlain) {
+      console.warn('[兼容] 该接口不接受 response_format，改为纯提示词约束 JSON 输出');
+      delete body.response_format;
+      triedPlain = true;
+      attempt--;
+      continue;
+    }
+
+    // 429 限流 / 5xx 服务端抖动 → 可重试
+    if (resp.status === 429 || resp.status >= 500) {
+      lastErr = new Error(friendlyApiError(resp.status, rawText));
+      continue;
+    }
+    // 其他 4xx（Key 错、余额不足、图片格式）重试也没用，标 fatal 交给上层决定是否回退
+    const err = new Error(friendlyApiError(resp.status, rawText));
+    err.status = resp.status;
+    err.fatal = true;
+    err.raw = String(rawText).slice(0, 400);
+    throw err;
+  }
+  if (lastErr) throw lastErr;
+
+  let json;
+  try { json = JSON.parse(rawText); }
+  catch (e) { throw new Error('模型接口返回非 JSON：' + rawText.slice(0, 200)); }
+
+  const content = json.choices && json.choices[0] && json.choices[0].message
+    ? json.choices[0].message.content : '';
+  const result = normalize(parseLooseJSON(content));
+  const out = { result, usage: json.usage || null, cached: false, raw_content: String(content).slice(0, 1200) };
+  cache.set(cacheKey, out);
+  if (cache.size > 200) cache.delete(cache.keys().next().value);
+  return out;
+}
+
+/* ---------- 小工具 ---------- */
+function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+/* 把厂商的英文/编码报错翻成学生能看懂的话，界面上直接展示 */
+function friendlyApiError(status, rawText) {
+  let code = '', msg = '';
+  try {
+    const j = JSON.parse(rawText);
+    code = String((j.error && j.error.code) || j.code || '');
+    msg  = String((j.error && j.error.message) || j.message || '');
+  } catch (e) { msg = String(rawText || '').slice(0, 120); }
+
+  if (status === 429 || code === '1305' || /访问量过大|rate.?limit|too many/i.test(msg)) {
+    return 'AI 排队中：同时使用的人太多，已自动重试仍未成功，请稍等十几秒再点一次「AI 识别」。';
+  }
+  if (status === 401 || status === 403 || code === '1000' || code === '1002' || code === '1003') {
+    return 'API Key 无效或已失效，请检查 .env 里的 AI_API_KEY。';
+  }
+  if (code === '1210' || /图片.*(格式|解析)/.test(msg)) {
+    return '图片格式不被支持，请换一张 JPG / PNG 照片再试。';
+  }
+  if (status === 402 || /余额|欠费|quota|insufficient/i.test(msg)) {
+    return PROVIDER + ' 账户余额不足（402 Insufficient Balance），请到控制台充值后再试。';
+  }
+  if (status >= 500) {
+    return '模型服务暂时不可用（' + status + '），请稍后重试。';
+  }
+  return 'AI 识别失败（' + status + '）：' + (msg || '未知错误');
+}
+
+/* 模型偶尔把 JSON 包在 ```json 里，或带尾随逗号，这里兜底 */
+function parseLooseJSON(text) {
+  if (!text) return {};
+  let s = String(text).trim();
+  s = s.replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
+  const a = s.indexOf('{'), b = s.lastIndexOf('}');
+  if (a >= 0 && b > a) s = s.slice(a, b + 1);
+  try { return JSON.parse(s); }
+  catch (e) {
+    try { return JSON.parse(s.replace(/,\s*([}\]])/g, '$1')); }
+    catch (e2) { return { _parse_error: String(text).slice(0, 300) }; }
+  }
+}
+
+const CAT_ALIAS = {
+  water:['water','水电','水','漏水','管道'],
+  furniture:['furniture','家具','桌椅','木工'],
+  media:['media','多媒体','电脑','投影','大屏','黑板','电教'],
+  door:['door','门窗','门锁','玻璃','五金','合页'],
+  network:['network','网络','通信','无线','wifi','电话','广播','监控'],
+  env:['env','环境','厕所','洗手','空调','保洁'],
+  hardware:['hardware','硬件','器材','仪器','打印机','复印'],
+  other:['other','待归类','其他','无法判断']
+};
+const SAFE_RE = /漏水|渗水|漏电|跳闸|漏气|玻璃|碎裂|冒烟|着火|触电|电线|插座|积水|裸露/;
+
+/* 规范模型输出 + 叠加服务端硬规则（不信任模型自律） */
+function normalize(r) {
+  r = r || {};
+  let cat = String(r.category || '').toLowerCase().trim();
+  if (!CAT_ALIAS[cat]) {
+    const raw = String(r.category || '');
+    const hit = Object.keys(CAT_ALIAS).find(k => CAT_ALIAS[k].some(a => cat.indexOf(a) >= 0 || raw.indexOf(a) >= 0));
+    cat = hit || 'other';
+  }
+  let conf = Number(r.confidence);
+  if (!isFinite(conf)) conf = 0;
+  if (conf > 1) conf = conf / 100;                 // 模型偶尔输出百分数
+  conf = Math.max(0, Math.min(1, Number(conf.toFixed(2))));
+
+  let pri = String(r.priority || '').toLowerCase().trim();
+  if (PRI_SET.indexOf(pri) < 0) pri = cat === 'other' ? 'tbd' : 'normal';
+
+  const text = String(r.title || '') + String(r.description || '') + String(r.reason || '') + (r.tags || []).join('');
+  const safetyFinal = !!r.safety || SAFE_RE.test(text);
+  if (safetyFinal) pri = 'urgent';                  // 硬规则：安全事件一律紧急
+
+  const needHuman = !!r.need_human || safetyFinal || conf < CONF_NEED_HUMAN || cat === 'other';
+
+  let tags = Array.isArray(r.tags) ? r.tags.filter(t => t && String(t).trim()).slice(0, 4).map(t => String(t).trim().slice(0, 10)) : [];
+  if (!tags.length) tags = ['特征待确认'];
+
+  return {
+    category: cat,
+    category_label: CATS[cat].name,
+    trade: CATS[cat].trade,
+    confidence: conf,
+    priority: pri,
+    safety: safetyFinal,
+    need_human: needHuman,
+    title: String(r.title || '待人工补充的工单').slice(0, 40),
+    description: String(r.description || '模型未能生成有效描述，请人工补充。').slice(0, 220),
+    tags,
+    reason: String(r.reason || '模型未给出分类理由').slice(0, 160),
+    parse_error: r._parse_error || null
+  };
+}
+
+/* 没配 Key 时的规则识别：关键词兜底，保证流程照样跑通 */
+function mockRecognize(desc, loc, why) {
+  const d = String(desc || '');
+  const suffix = why ? '（模型不可用，规则识别结果）' : '（未接入真实模型，规则识别结果）';
+  const rules = [
+    [/漏水|渗水|积水|水龙头|下水|堵|跳闸|插座|灯|漏电|电线/, 'water'],
+    [/桌|椅|柜|床|窗帘|讲台/, 'furniture'],
+    [/电脑|投影|大屏|黑板|白板|音响|麦克风|一体机/, 'media'],
+    [/门|锁|把手|玻璃|窗|合页|闭门器/, 'door'],
+    [/网|wifi|网络|电话|广播|监控|信号/, 'network'],
+    [/厕所|洗手|饮水|空调|风扇|地面|墙|垃圾桶/, 'env'],
+    [/打印机|复印|器材|仪器|实验/, 'hardware']
+  ];
+  let cat = 'other';
+  for (const [re, c] of rules) if (re.test(d)) { cat = c; break; }
+  const safety = SAFE_RE.test(d);
+  const conf = cat === 'other' ? 0.45 : 0.86;
+  const pri = safety ? 'urgent'
+    : (cat === 'other' ? 'tbd' : (cat === 'media' || cat === 'network' ? 'high' : 'normal'));
+  const room = String(loc || '').split('·').pop().trim();
+  return {
+    category: cat, category_label: CATS[cat].name, trade: CATS[cat].trade,
+    confidence: conf, priority: pri, safety: safety,
+    need_human: safety || conf < CONF_NEED_HUMAN || cat === 'other',
+    title: ((d || '疑似设备故障').replace(/[，。！!？?]/g, ' ').trim().slice(0, 18) || '疑似设备故障'),
+    description: d ? ('报修人描述：' + d + (room ? '。位置：' + room + '。' : '。') + suffix)
+                   : ('报修人未提供文字描述' + suffix + '。'),
+    tags: ['规则识别'],
+    reason: why || '当前未配置 API Key，未调用真实视觉模型。', parse_error: null
+  };
+}
+
+/* -------------------------------------------------------------------------
+ *  四、HTTP 工具
+ * ---------------------------------------------------------------------- */
+const MIME = {
+  '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8',
+  '.css':'text/css; charset=utf-8', '.json':'application/json; charset=utf-8',
+  '.svg':'image/svg+xml', '.png':'image/png', '.jpg':'image/jpeg',
+  '.jpeg':'image/jpeg', '.webp':'image/webp', '.ico':'image/x-icon'
+};
+function send(res, code, obj) {
+  const s = JSON.stringify(obj);
+  res.writeHead(code, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Content-Length': Buffer.byteLength(s),
+    'Cache-Control': 'no-store'
+  });
+  res.end(s);
+}
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let size = 0, rejected = false; const chunks = [];
+    req.on('data', c => {
+      if (rejected) return;                 // 已经拒了，剩下的数据直接丢弃
+      size += c.length;
+      if (size > MAX_BODY) {
+        /* 关键：这里绝不能 req.destroy()。
+           连接一断，浏览器收不到任何 HTTP 响应，前端只会看到一句英文
+           "Failed to fetch"，下面这句中文提示永远发不出去。
+           正确做法是先把剩余数据读完（resume），再回 413。 */
+        rejected = true;
+        const err = new Error('图片太大了（上限 ' + Math.round(MAX_BODY / 1048576) +
+          'MB）。手机原图通常 3～8MB，请重新拍一张，或截图后再上传');
+        err.status = 413;
+        reject(err);
+        req.resume();
+        return;
+      }
+      chunks.push(c);
+    });
+    req.on('end', () => { if (!rejected) resolve(Buffer.concat(chunks).toString('utf8')); });
+    req.on('error', e => { if (!rejected) reject(e); });
+  });
+}
+/* 把 base64 图片落盘，返回可访问的 URL（工单图片单独存文件，不塞进 JSON 库） */
+function storeImage(dataUrl) {
+  if (!dataUrl || String(dataUrl).indexOf('data:image') !== 0) return null;
+  const m = String(dataUrl).match(/^data:image\/(\w+);base64,(.+)$/);
+  if (!m) return null;
+  const ext = m[1] === 'jpeg' ? 'jpg' : m[1];
+  const name = Date.now().toString(36) + '-' + crypto.randomBytes(4).toString('hex') + '.' + ext;
+  try {
+    fs.writeFileSync(path.join(UPLOAD_DIR, name), Buffer.from(m[2], 'base64'));
+    return '/uploads/' + name;
+  } catch (e) { console.error('[图片] 保存失败：' + e.message); return null; }
+}
+
+/* 推荐派单对象：同工种 → 在岗优先 → 在办最少 */
+function pickWorker(cat) {
+  const trade = CATS[cat] ? CATS[cat].trade : null;
+  const pool = STAFF.filter(w => !w.admin && w.onDuty !== false);
+  const same = pool.filter(w => w.trade === trade);
+  const cand = same.length ? same : pool.filter(w => w.trade === '维修工');
+  const list = (cand.length ? cand : pool).slice();
+  list.sort((a, b) => {
+    const la = DB.tickets.filter(t => t.workerId === a.id && ['assigned','accepted','repairing'].indexOf(t.status) >= 0).length;
+    const lb = DB.tickets.filter(t => t.workerId === b.id && ['assigned','accepted','repairing'].indexOf(t.status) >= 0).length;
+    return la - lb;
+  });
+  return list[0] || null;
+}
+
+/* -------------------------------------------------------------------------
+ *  五、路由
+ * ---------------------------------------------------------------------- */
+async function handleRequest(req, res) {
+  const url = new URL(req.url, 'http://localhost');
+  const p = decodeURIComponent(url.pathname);
+
+  /* ---- 健康检查 / 站点配置 ---- */
+  if (p === '/api/health') {
+    return send(res, 200, {
+      ok: true,
+      mode: API_KEY ? 'live' : 'mock',
+      provider: PROVIDER, model: MODEL, base_url: BASE_URL, endpoint: BASE_URL + '/chat/completions',
+      key_name: KEY_NAME, has_key: !!API_KEY, vision: VISION, json_mode: JSON_MODE, fallback: FALLBACK,
+      threshold: CONF_NEED_HUMAN, tickets: DB.tickets.length,
+      node: process.version
+    });
+  }
+
+  /* ---- 校工与分类字典（前端初始化用） ---- */
+  if (p === '/api/meta') {
+    return send(res, 200, { ok: true, staff: STAFF, cats: CATS });
+  }
+
+  /* ---- AI 识别 ---- */
+  if (p === '/api/recognize' && req.method === 'POST') {
+    const t0 = now();
+    try {
+      const body = JSON.parse((await readBody(req)) || '{}');
+      const desc = body.desc || '';
+      const loc  = body.location || '';
+      if (!API_KEY) {
+        const result = mockRecognize(desc, loc);
+        console.log('[识别] 演示模式 · ' + result.category + ' · ' + (now() - t0) + 'ms');
+        return send(res, 200, {
+          ok: true, mode: 'mock', model: 'mock', elapsed_ms: now() - t0, result,
+          hint: '服务端未配置 AI_API_KEY，返回规则识别结果。配好 Key 重启即为真实识图。'
+        });
+      }
+      const hasImg = !!(body.image && String(body.image).indexOf('data:image') === 0);
+      if (!hasImg && !String(desc).trim()) {
+        return send(res, 400, { ok: false, error: '请拍一张照片，或至少写一句故障描述' });
+      }
+      if (!hasImg) console.log('[识别] 本次只有文字输入，不带图片调用');
+
+      let out;
+      try {
+        out = await callModel(hasImg ? body.image : '', loc, desc);
+      } catch (e) {
+        /* 真实模型失败：默认回退规则识别，保证报修流程不中断 */
+        if (!FALLBACK) throw e;
+        const result = mockRecognize(desc, loc, String(e.message || e));
+        console.warn('[回退] ' + (e.message || e) + ' → 改用规则识别');
+        return send(res, 200, {
+          ok: true, mode: 'mock', model: 'mock', provider: PROVIDER,
+          fallback: true, ai_error: String(e.message || e).slice(0, 200),
+          elapsed_ms: now() - t0, result,
+          hint: String(e.message || e)
+        });
+      }
+
+      console.log('[识别] ' + PROVIDER + '/' + MODEL + ' · ' + out.result.category + ' · conf=' + out.result.confidence +
+        ' · ' + (now() - t0) + 'ms' + (out.usage ? ' · ' + (out.usage.total_tokens || '?') + ' tokens' : '') +
+        (out.cached ? ' · 命中缓存' : ''));
+      return send(res, 200, {
+        ok: true, mode: 'live', provider: PROVIDER, model: MODEL, elapsed_ms: now() - t0,
+        usage: out.usage, cached: out.cached, result: out.result, raw_content: out.raw_content
+      });
+    } catch (err) {
+      /* 请求体超限：回 413，前端能拿到可读的中文提示（旧版是直接断连，只能看到 Failed to fetch） */
+      if (err.status === 413) return send(res, 413, { ok: false, error: err.message });
+      let msg = err.name === 'AbortError' ? ('模型响应超时（>' + TIMEOUT + 'ms）') : (err.message || String(err));
+      if (/fetch failed|ECONNREFUSED|ENOTFOUND|ETIMEDOUT|socket hang up|getaddrinfo/i.test(msg)) {
+        msg = '无法连接模型接口（' + BASE_URL + '），请检查网络或 AI_BASE_URL 配置';
+      }
+      console.error('[识别失败] ' + msg);
+      return send(res, 502, { ok: false, error: msg, elapsed_ms: now() - t0 });
+    }
+  }
+
+  /* ---- 提交报修（走人工审核池） ---- */
+  if (p === '/api/tickets' && req.method === 'POST') {
+    try {
+      const b = JSON.parse((await readBody(req)) || '{}');
+      const r = b.result || {};
+      const cat = CATS[r.category] ? r.category : 'other';
+      const imgPath = storeImage(b.image);
+      const t = {
+        id: newId(),
+        title: String(r.title || '待人工补充的工单').slice(0, 40),
+        cat,
+        pri: PRI_SET.indexOf(r.priority) >= 0 ? r.priority : (cat === 'other' ? 'tbd' : 'normal'),
+        conf: Number(r.confidence) || 0,
+        safety: !!r.safety,
+        needHuman: !!r.need_human,
+        loc: String(b.location || '未提供位置').slice(0, 80),
+        locRaw: String(b.location || '').slice(0, 80),
+        rawDesc: String(b.desc || '').slice(0, 500) || '（无文字描述）',
+        std: String(r.description || r.title || '').slice(0, 400),
+        reporter: String(b.user || '匿名用户').slice(0, 40),
+        reporterRole: b.role === 'teacher' ? 'teacher' : 'student',
+        image: imgPath,
+        aiTags: Array.isArray(r.tags) ? r.tags.slice(0, 6) : [],
+        aiReason: String(r.reason || '').slice(0, 200),
+        aiMode: b.mode === 'live' ? 'live' : 'mock',
+        status: 'pending',
+        workerId: null, workerTrade: null, merged: 0,
+        trace: [], log: [{ t: now(), k: '提交', d: (b.role === 'teacher' ? '教师 ' : '学生 ') + String(b.user || '') + ' 提交' }],
+        finishNote: '',
+        created: now()
+      };
+      /* 同位置同类 24 小时内已有工单 → 自动合并，不重复派单 */
+      const dup = DB.tickets.find(x =>
+        x.loc === t.loc && x.cat === t.cat && ['done','rejected','merged'].indexOf(x.status) < 0 &&
+        now() - x.created < 24 * 3600 * 1000);
+      if (dup) {
+        dup.merged = (dup.merged || 0) + 1;
+        dup.log.push({ t: now(), k: '合并', d: '新增 1 人报修同位置同类故障，累计 ' + dup.merged + ' 人' });
+        t.status = 'merged';
+        t.mergedInto = dup.id;
+        DB.tickets.unshift(t);
+        saveDB();
+        return send(res, 200, { ok: true, ticket: t, mergedInto: dup.id });
+      }
+      DB.tickets.unshift(t);
+      saveDB();
+      console.log('[工单] 新建 ' + t.id + ' · ' + CATS[cat].name + ' · ' + t.loc);
+      return send(res, 200, { ok: true, ticket: t, mergedInto: null });
+    } catch (e) {
+      return send(res, e.status === 413 ? 413 : 400, { ok: false, error: e.message || '提交失败' });
+    }
+  }
+
+  /* ---- 工单列表 ---- */
+  if (p === '/api/tickets' && req.method === 'GET') {
+    const status = url.searchParams.get('status');
+    const worker = url.searchParams.get('worker');
+    let list = DB.tickets.slice();
+    if (status) list = list.filter(t => status.split(',').indexOf(t.status) >= 0);
+    if (worker) list = list.filter(t => t.workerId === worker);
+    const user = url.searchParams.get('user');
+    if (user) list = list.filter(t => t.reporter === user);
+    list.sort((a, b) => b.created - a.created);
+    return send(res, 200, { ok: true, tickets: list });
+  }
+
+  /* ---- 单条工单更新：审核确认 / 派单 / 转派 / 状态流转 ---- */
+  const mt = p.match(/^\/api\/tickets\/([\w-]+)$/);
+  if (mt && req.method === 'POST') {
+    const t = DB.tickets.find(x => x.id === mt[1]);
+    if (!t) return send(res, 404, { ok: false, error: '工单不存在' });
+    let b;
+    try { b = JSON.parse((await readBody(req)) || '{}'); } catch (e) { return send(res, 400, { ok:false, error:'参数错误' }); }
+    const action = b.action;
+    const actor = String(b.actor || '').slice(0, 40) || '未署名';
+
+    if (action === 'review') {
+      /* 后勤审核：改类别/优先级/描述，确认或直接派单 */
+      const changes = [];
+      const newCat = CATS[b.cat] ? b.cat : t.cat;
+      const newPri = PRI_SET.indexOf(b.pri) >= 0 ? b.pri : t.pri;
+      const newStd = b.std != null ? String(b.std).slice(0, 400) : t.std;
+      if (newCat !== t.cat) changes.push('类别：' + CATS[t.cat].name + ' → ' + CATS[newCat].name);
+      if (newPri !== t.pri) changes.push('优先级：' + t.pri + ' → ' + newPri);
+      if (newStd !== t.std) changes.push('描述：人工改写');
+      t.cat = newCat; t.pri = newPri; t.std = newStd;
+      if (b.title) t.title = String(b.title).slice(0, 40);
+      if (changes.length) t.trace.push({ t: now(), by: actor, note: changes.join('；') });
+
+      if (b.assign) {
+        const w = STAFF.find(x => x.id === b.workerId) || pickWorker(newCat);
+        if (!w) return send(res, 400, { ok: false, error: '没有可用校工' });
+        t.workerId = w.id; t.workerTrade = w.trade; t.status = 'assigned';
+        t.log.push({ t: now(), k: '审核', d: actor + ' 确认并派单给 ' + w.name + '（' + w.trade + '）' +
+          (changes.length ? '，修改了 AI 建议（已留痕）' : '，直接采纳 AI 建议') });
+        t.log.push({ t: now(), k: '已派单', d: '已推送到 ' + w.name + ' 的校工端' });
+      } else {
+        t.log.push({ t: now(), k: '审核', d: actor + ' 已核对 AI 建议' + (changes.length ? '并作出修改' : '，未作修改') });
+      }
+      saveDB();
+      return send(res, 200, { ok: true, ticket: t });
+    }
+
+    if (action === 'reject') {
+      t.status = 'rejected';
+      t.log.push({ t: now(), k: '驳回', d: actor + ' 驳回：' + String(b.reason || '未说明原因').slice(0, 100) });
+      saveDB();
+      return send(res, 200, { ok: true, ticket: t });
+    }
+
+    if (action === 'reassign') {
+      /* 转派：校工发现派错工种，转给正确工种的人 */
+      const w = STAFF.find(x => x.id === b.workerId);
+      if (!w) return send(res, 400, { ok: false, error: '目标校工不存在' });
+      const from = STAFF.find(x => x.id === t.workerId);
+      const fromName = from ? from.name + '（' + from.trade + '）' : '未指派';
+      t.workerId = w.id; t.workerTrade = w.trade;
+      t.cat = b.cat && CATS[b.cat] ? b.cat : t.cat;
+      t.status = 'assigned';
+      t.trace.push({ t: now(), by: actor, note: '转派：' + fromName + ' → ' + w.name + '（' + w.trade + '）' });
+      t.log.push({ t: now(), k: '转派', d: actor + ' 将工单从 ' + fromName + ' 转派给 ' + w.name + '（' + w.trade + '）' +
+        (b.reason ? '，原因：' + String(b.reason).slice(0, 80) : '') });
+      saveDB();
+      return send(res, 200, { ok: true, ticket: t });
+    }
+
+    if (action === 'status') {
+      const to = b.to;
+      const allow = ['accepted', 'repairing', 'verifying', 'done', 'returned'];
+      if (allow.indexOf(to) < 0) return send(res, 400, { ok: false, error: '非法状态' });
+      t.status = to;
+      if (to === 'verifying' || to === 'done') t.finishNote = String(b.note || '').slice(0, 300);
+      const STN = { accepted:'接单', repairing:'维修中', verifying:'待验收', done:'已完成', returned:'已退回' };
+      t.log.push({ t: now(), k: STN[to], d: actor + ' ' + (b.note ? String(b.note).slice(0, 200) : STN[to]) });
+      saveDB();
+      return send(res, 200, { ok: true, ticket: t });
+    }
+
+    return send(res, 400, { ok: false, error: '未知操作' });
+  }
+
+  /* ---- 上传的工单图片 ---- */
+  if (p.indexOf('/uploads/') === 0) {
+    const f = path.join(UPLOAD_DIR, path.basename(p));
+    return fs.readFile(f, (err, data) => {
+      if (err) { res.writeHead(404); return res.end('404'); }
+      res.writeHead(200, { 'Content-Type': MIME[path.extname(f).toLowerCase()] || 'application/octet-stream',
+        'Cache-Control': 'max-age=86400' });
+      res.end(data);
+    });
+  }
+
+  /* ---- 静态文件 ---- */
+  let sp = p === '/' ? '/index.html' : p;
+  const file = path.join(__dirname, sp);
+  if (!file.startsWith(__dirname)) { res.writeHead(403); return res.end('forbidden'); }
+  fs.readFile(file, (err, data) => {
+    if (err) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('404 未找到 ' + sp); }
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream' });
+    res.end(data);
+  });
+}
+
+/* -------------------------------------------------------------------------
+ *  六、服务启动
+ *  每个 /api 请求打一行日志：请求到底有没有到后端、后端回了什么状态码，
+ *  一眼就能看清。出现 "Failed to fetch" 时先看终端有没有这一行。
+ * ---------------------------------------------------------------------- */
+const server = http.createServer((req, res) => {
+  const t0 = Date.now();
+  res.on('finish', () => {
+    let p = req.url;
+    try { p = new URL(req.url, 'http://x').pathname; } catch (e) {}
+    if (p.indexOf('/api/') === 0) {
+      console.log('[HTTP] ' + req.method + ' ' + p + ' → ' + res.statusCode + ' · ' + (Date.now() - t0) + 'ms');
+    }
+  });
+
+  handleRequest(req, res).catch(e => {
+    console.error('[HTTP] 处理失败 ' + req.method + ' ' + req.url + ' → ' + (e && e.stack || e));
+    if (res.headersSent) { try { res.end(); } catch (_) {} return; }
+    const code = (e && e.status) || 500;
+    send(res, code, { ok: false, error: (e && e.message) || '服务端异常' });
+  });
+});
+
+/* 识别大图要等模型，默认 5 分钟太宽松、默认 0 又可能掐断上传，这里显式设置 */
+server.requestTimeout = 180000;   // 收完整个请求体最多 3 分钟
+server.headersTimeout = 60000;
+server.keepAliveTimeout = 65000;  // 必须小于 headersTimeout，否则 Node 会告警
+
+server.on('error', e => {
+  if (e.code === 'EADDRINUSE') {
+    console.error('');
+    console.error('  启动失败：端口 ' + PORT + ' 已被占用。');
+    console.error('  通常是上一次的 node server.js 还在后台跑。三种处理办法：');
+    console.error('    1) 直接打开 http://127.0.0.1:' + PORT + ' —— 如果页面能开，说明服务本来就在跑，不用重启');
+    console.error('    2) 换端口：set PORT=8788 && node server.js');
+    console.error('    3) 结束占用进程（Windows）：');
+    console.error('         netstat -ano | findstr :' + PORT);
+    console.error('         taskkill /PID <上面查到的PID> /F');
+    console.error('');
+    process.exit(1);
+  }
+  console.error('服务启动失败：' + (e && e.stack || e));
+  process.exit(1);
+});
+
+loadDB();
+server.listen(PORT, HOST, () => {
+  const lh = HOST === '127.0.0.1' ? 'localhost' : HOST;
+  console.log('');
+  console.log('  校园报修 · 网站已启动');
+  console.log('  ─────────────────────────────────────────────');
+  console.log('  本机访问   http://' + lh + ':' + PORT);
+  if (HOST === '127.0.0.1') {
+    console.log('  手机访问   需设 HOST=0.0.0.0 重启，再用 电脑局域网IP:' + PORT + ' 打开');
+  }
+  console.log('  识别模式   ' + (API_KEY ? '真实模型（' + PROVIDER + ' / ' + MODEL + (KEY_NAME ? ' · 密钥 ' + KEY_NAME : '') + '）'
+                                                    : '演示模式（未配置 AI_API_KEY）'));
+  console.log('  接口地址   ' + BASE_URL + '/chat/completions');
+  console.log('  图片输入   ' + (VISION ? '开启（支持拍照识图）' : '关闭（仅用文字描述）') +
+              ' · JSON 模式 ' + (JSON_MODE ? '开启' : '关闭') + ' · 失败回退 ' + (FALLBACK ? '开启' : '关闭'));
+  console.log('  数据文件   ' + DB_FILE + '（当前 ' + DB.tickets.length + ' 条工单）');
+  console.log('');
+  if (!API_KEY) {
+    console.log('  接真实识图：');
+    console.log('    1. 打开 https://platform.deepseek.com/api_keys 创建 API Key');
+    console.log('    2. 写进同目录的 .env（推荐）：');
+    console.log('         AI_API_KEY=sk-xxxx');
+    console.log('       或临时用环境变量（Git Bash）：');
+    console.log('         AI_API_KEY=sk-xxxx node server.js');
+    console.log('       Windows CMD：set AI_API_KEY=sk-xxxx && node server.js');
+    console.log('       PowerShell： $env:AI_API_KEY="sk-xxxx"; node server.js');
+    console.log('    默认模型 ' + MODEL + ' 支持图片输入，按量计费，需账户有余额。');
+    console.log('');
+  }
+});
+
+process.on('SIGINT', () => { saveDBNow(); process.exit(0); });
+process.on('SIGTERM', () => { saveDBNow(); process.exit(0); });

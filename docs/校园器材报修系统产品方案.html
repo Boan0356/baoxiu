@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="docx-page-size" content="A4">
+<title>校园器材报修系统产品方案文档</title>
+<style>
+  @page {
+    @bottom-center { content: counter(page); }
+  }
+  @page cover {
+    @bottom-center { content: none; }
+  }
+  section[role="cover"] { page: cover; }
+
+  :root {
+    --ff-heading: "黑体", SimHei, "Microsoft YaHei", sans-serif;
+    --ff-body: "宋体", SimSun, serif;
+    --ff-latin: Calibri, Arial, sans-serif;
+
+    --fs-cover-title: 26pt;
+    --fs-cover-category: 13pt;
+    --fs-cover-subtitle: 15pt;
+    --fs-h1: 18pt;
+    --fs-h2: 14pt;
+    --fs-h3: 12pt;
+    --fs-body: 12pt;
+    --fs-small: 10.5pt;
+    --fs-toc: 11pt;
+
+    --lh-body: 1.6;
+    --lh-heading: 1.3;
+
+    --fw-heading: 700;
+    --fw-emphasis: 700;
+
+    --color-primary: #1565C0;
+    --color-secondary: #0288D1;
+    --color-accent: #00897B;
+    --color-heading: #1A237E;
+    --color-text: #212121;
+    --color-textSecondary: #616161;
+    --color-divider: #E0E0E0;
+    --color-background: #FFFFFF;
+    --color-surface: #F5F7FA;
+    --color-warning: #B26A00;
+    --color-warningBg: #FFF8E1;
+    --color-emphasis: #C62828;
+
+    --sp-paragraph: 0.6em;
+    --sp-section: 1.6em;
+    --sp-headingTop: 1.2em;
+    --sp-headingBottom: 0.5em;
+    --sp-cell: 0.45em;
+    --sp-block: 0.9em;
+    --sp-tight: 0.4em;
+    --sp-tight2: 0.28em;
+    --sp-tight3: 0.18em;
+    --sp-wide: 0.8em;
+    --sp-inner: 0.6em;
+    --sp-unit: 1em;
+    --sp-indent: 1.6em;
+    --sp-callout: 0.7em 1em;
+
+    --bd-divider: 1px;
+    --bd-thin: 0.5pt;
+    --bd-accent: 4px;
+    --indent-body: 2em;
+    --tracking: 0.12em;
+
+    --page-content-width: 15.6cm;
+    --margin-page: 2.5cm;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    font-family: var(--ff-body);
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+    color: var(--color-text);
+    background: var(--color-background);
+    max-width: var(--page-content-width);
+    margin-left: auto;
+    margin-right: auto;
+    padding: 0;
+  }
+
+  p {
+    font-family: var(--ff-body);
+    font-size: var(--fs-body);
+    text-indent: var(--indent-body);
+    margin: 0 0 var(--sp-paragraph) 0;
+  }
+
+  h1 {
+    font-family: var(--ff-heading);
+    font-size: var(--fs-h1);
+    font-weight: var(--fw-heading);
+    color: var(--color-primary);
+    line-height: var(--lh-heading);
+    text-align: left;
+    text-indent: 0;
+    border-left: var(--bd-accent) solid var(--color-primary);
+    padding-left: var(--sp-headingBottom);
+    margin: var(--sp-headingTop) 0 var(--sp-headingBottom) 0;
+  }
+
+  h2 {
+    font-family: var(--ff-heading);
+    font-size: var(--fs-h2);
+    font-weight: var(--fw-heading);
+    color: var(--color-heading);
+    line-height: var(--lh-heading);
+    text-align: left;
+    text-indent: 0;
+    margin: var(--sp-headingTop) 0 var(--sp-headingBottom) 0;
+  }
+
+  h3 {
+    font-family: var(--ff-heading);
+    font-size: var(--fs-h3);
+    font-weight: var(--fw-heading);
+    color: var(--color-heading);
+    text-indent: 0;
+    margin: var(--sp-block) 0 var(--sp-headingBottom) 0;
+  }
+
+  .report-cover { padding: var(--margin-page) 0; }
+  .cover-category {
+    font-family: var(--ff-heading);
+    font-size: var(--fs-cover-category);
+    font-weight: var(--fw-heading);
+    color: var(--color-accent);
+    letter-spacing: var(--tracking);
+    text-indent: 0;
+    text-align: left;
+    margin-bottom: var(--sp-wide);
+  }
+  .cover-title {
+    font-family: var(--ff-heading);
+    font-size: var(--fs-cover-title);
+    font-weight: var(--fw-heading);
+    color: var(--color-primary);
+    line-height: var(--lh-heading);
+    text-indent: 0;
+    text-align: left;
+    margin-bottom: var(--sp-tight);
+  }
+  .cover-subtitle {
+    font-family: var(--ff-body);
+    font-size: var(--fs-cover-subtitle);
+    color: var(--color-textSecondary);
+    text-indent: 0;
+    text-align: left;
+    margin-bottom: var(--sp-section);
+  }
+  .cover-info {
+    width: 100%;
+    border-collapse: collapse;
+    text-indent: 0;
+  }
+  .cover-info th {
+    font-family: var(--ff-heading);
+    font-size: var(--fs-small);
+    font-weight: var(--fw-heading);
+    color: var(--color-heading);
+    text-align: left;
+    text-indent: 0;
+    padding: var(--sp-cell) 0;
+    border-bottom: var(--bd-thin) solid var(--color-divider);
+  }
+  .cover-info td {
+    font-family: var(--ff-body);
+    font-size: var(--fs-small);
+    color: var(--color-textSecondary);
+    padding: var(--sp-cell) 0;
+    border-top: var(--bd-thin) solid var(--color-divider);
+    text-indent: 0;
+  }
+  .cover-info td.ci-key {
+    width: 22%;
+    color: var(--color-text);
+    font-weight: var(--fw-emphasis);
+  }
+
+  .doc-toc { padding: var(--sp-block) 0; }
+  .toc-title {
+    font-family: var(--ff-heading);
+    font-size: var(--fs-h2);
+    font-weight: var(--fw-heading);
+    color: var(--color-heading);
+    text-indent: 0;
+    margin-bottom: var(--sp-block);
+  }
+  .toc-list, .toc-list ol, .toc-list ul {
+    list-style: none;
+    list-style-type: none;
+    padding-left: 0;
+    margin: 0;
+  }
+  .toc-list > li {
+    font-family: var(--ff-body);
+    font-size: var(--fs-toc);
+    text-indent: 0;
+    margin-bottom: var(--sp-tight2);
+  }
+  .toc-list ol { padding-left: var(--sp-indent); }
+  .toc-list ol li {
+    font-family: var(--ff-body);
+    font-size: var(--fs-small);
+    color: var(--color-textSecondary);
+    text-indent: 0;
+    margin-bottom: var(--sp-tight3);
+  }
+  .toc-list a { color: var(--color-primary); text-decoration: none; }
+  .toc-list ol a { color: var(--color-textSecondary); }
+
+  .executive-summary {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0 0 var(--sp-section) 0;
+  }
+  .executive-summary th {
+    font-family: var(--ff-heading);
+    font-size: var(--fs-h3);
+    font-weight: var(--fw-heading);
+    color: var(--color-heading);
+    background: var(--color-surface);
+    text-align: left;
+    text-indent: 0;
+    padding: var(--sp-cell) var(--sp-unit);
+    border-left: var(--bd-accent) solid var(--color-accent);
+  }
+  .executive-summary td {
+    background: var(--color-surface);
+    border-left: var(--bd-accent) solid var(--color-accent);
+    padding: var(--sp-block) var(--sp-unit);
+    font-family: var(--ff-body);
+    font-size: var(--fs-body);
+  }
+  .executive-summary p { text-indent: var(--indent-body); }
+
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0 0 var(--sp-section) 0;
+  }
+  .data-table th {
+    font-family: var(--ff-heading);
+    font-size: var(--fs-small);
+    font-weight: var(--fw-heading);
+    color: var(--color-heading);
+    background: var(--color-surface);
+    text-align: left;
+    text-indent: 0;
+    padding: var(--sp-cell) var(--sp-inner);
+    border: var(--bd-thin) solid var(--color-divider);
+  }
+  .data-table td {
+    font-family: var(--ff-body);
+    font-size: var(--fs-small);
+    color: var(--color-text);
+    text-align: left;
+    text-indent: 0;
+    padding: var(--sp-cell) var(--sp-inner);
+    border: var(--bd-thin) solid var(--color-divider);
+  }
+  .data-table th.num, .data-table td.num { text-align: center; }
+
+  .callout {
+    border-left: var(--bd-accent) solid var(--color-warning);
+    background: var(--color-warningBg);
+    padding: var(--sp-callout);
+    text-indent: 0;
+    margin: 0 0 var(--sp-paragraph) 0;
+  }
+  .data-emphasis { color: var(--color-emphasis); font-weight: var(--fw-emphasis); }
+  .lead-term { font-weight: var(--fw-emphasis); color: var(--color-heading); }
+</style>
+</head>
+<body>
+
+<section role="cover" class="report-cover">
+  <p class="cover-category">产品方案文档</p>
+  <p class="cover-title">校园器材报修系统</p>
+  <p class="cover-subtitle">拍照报修 · AI 识别 · 分类派单 · 闭环追溯</p>
+  <table class="cover-info">
+    <thead>
+      <tr><th colspan="2">文档信息</th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="ci-key">文档类型</td><td>产品需求文档（PRD）</td></tr>
+      <tr><td class="ci-key">适用范围</td><td>教学楼、宿舍楼、办公楼及校园公共区域</td></tr>
+      <tr><td class="ci-key">目标读者</td><td>学校后勤管理部门、信息化建设负责人、开发团队</td></tr>
+      <tr><td class="ci-key">文档版本</td><td>V1.0</td></tr>
+      <tr><td class="ci-key">编制日期</td><td>2026 年 10 月</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section role="cover" class="doc-toc">
+  <p class="toc-title">目录</p>
+  <ol class="toc-list">
+    <li><a href="#section-1">第一章 项目背景与目标</a>
+      <ol>
+        <li><a href="#section-1-1">1.1 项目背景</a></li>
+        <li><a href="#section-1-2">1.2 项目目标</a></li>
+        <li><a href="#section-1-3">1.3 文档说明</a></li>
+      </ol>
+    </li>
+    <li><a href="#section-2">第二章 需求分析</a>
+      <ol>
+        <li><a href="#section-2-1">2.1 用户角色与诉求</a></li>
+        <li><a href="#section-2-2">2.2 典型使用场景</a></li>
+        <li><a href="#section-2-3">2.3 痛点与设计对策对照</a></li>
+      </ol>
+    </li>
+    <li><a href="#section-3">第三章 产品定位与设计原则</a></li>
+    <li><a href="#section-4">第四章 核心业务流程</a></li>
+    <li><a href="#section-5">第五章 故障分类体系与派单路由</a></li>
+    <li><a href="#section-6">第六章 工单状态机与核心字段</a>
+      <ol>
+        <li><a href="#section-6-1">6.1 状态定义</a></li>
+        <li><a href="#section-6-2">6.2 工单核心字段</a></li>
+      </ol>
+    </li>
+    <li><a href="#section-7">第七章 功能模块与页面清单</a>
+      <ol>
+        <li><a href="#section-7-1">7.1 报修端（移动端网页）</a></li>
+        <li><a href="#section-7-2">7.2 人工确认台（后台）</a></li>
+        <li><a href="#section-7-3">7.3 校工端（响应式网页）</a></li>
+        <li><a href="#section-7-4">7.4 管理端（后台）</a></li>
+      </ol>
+    </li>
+    <li><a href="#section-8">第八章 AI 能力设计与边界</a>
+      <ol>
+        <li><a href="#section-8-1">8.1 AI 承担的能力</a></li>
+        <li><a href="#section-8-2">8.2 边界与兜底规则</a></li>
+        <li><a href="#section-8-3">8.3 模型选择建议</a></li>
+      </ol>
+    </li>
+    <li><a href="#section-9">第九章 技术选型建议</a></li>
+    <li><a href="#section-10">第十章 数据模型</a></li>
+    <li><a href="#section-11">第十一章 实施路径与里程碑</a></li>
+    <li><a href="#section-12">第十二章 风险与应对</a></li>
+    <li><a href="#section-13">第十三章 验收与效果指标</a></li>
+    <li><a href="#section-14">第十四章 待确认事项</a></li>
+  </ol>
+</section>
+
+<section role="body" data-page-restart="1">
+
+  <table class="executive-summary">
+    <thead>
+      <tr><th>执行摘要</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>
+        <p>本方案要建设的不是一张报修表单，而是一套具备 AI 前置理解能力的校内工单派发系统。它把报修人口语化、非结构化的描述，翻译为机器可派单的结构化信息，再按类别分发到对应工种的校工手上。</p>
+        <p>系统的核心衡量标准只有一条：让一个不会描述故障的学生，用一张照片加一句大白话，就能生成一张准确、能自动找到正确校工的工单。</p>
+        <p>三条不可动摇的设计底线：AI 只做建议、不做决定；位置必须结构化、不依赖文字描述；每一次人工修改都留痕可追溯。第一版类别体系控制在七类，报修人扫码免登录，校工端采用响应式网页，后续再评估微信小程序。</p>
+      </td></tr>
+    </tbody>
+  </table>
+
+  <h1 id="section-1">第一章 项目背景与目标</h1>
+
+  <h2 id="section-1-1">1.1 项目背景</h2>
+  <p>学校在长期运行中，桌椅损坏、厕所漏水、电脑与大屏故障等问题高频发生。目前这类报修普遍依赖三种方式：学生口头告知班主任、教师在工作群里发消息、后勤办公室纸质登记。三种方式都指向同一组问题。</p>
+  <p>第一是描述不清。报修人只能给出口语化、非结构化的信息，例如“这边漏水了”“大屏打不开”。校工拿到这句话无法判断是水管破裂还是屋顶渗水，也无法判断在哪个房间，往往需要反复追问，甚至跑空一趟。</p>
+  <p>第二是派单错位。信息通常发给“某个人”，而不是“对的人”。修水电的师傅收到桌椅问题、修多媒体的老师收到厕所漏水问题，都属于常态化损耗。信息每多转一手，响应时间就多一天。</p>
+  <p>第三是无据可查。修没修、什么时候修的、同一处修了几次，缺少记录。没有数据支撑，定期巡检与预防性维护无从谈起，后勤工作始终处在被动救火的状态。</p>
+
+  <h2 id="section-1-2">1.2 项目目标</h2>
+  <p>建设一套面向全校师生的器材报修平台，实现拍照即报修、AI 辅助识别、人工确认、按类别自动派单给对应科目校工、维修过程全程可追溯的闭环。核心衡量标准只有一条：<span class="data-emphasis">让一个不会描述故障的学生，用一张照片加一句大白话，就能生成一张准确、能自动找到正确校工的工单。</span></p>
+
+  <h2 id="section-1-3">1.3 文档说明</h2>
+  <p>本文件面向学校后勤管理部门、信息化建设负责人与开发团队，作为需求确认、方案设计与项目验收的共同依据。文中所有流程、分类与字段均以第一版可落地为准，超出范围的内容统一归入后续迭代。</p>
+
+  <h1 id="section-2">第二章 需求分析</h1>
+
+  <h2 id="section-2-1">2.1 用户角色与诉求</h2>
+  <table class="data-table">
+    <thead>
+      <tr><th style="width:14%">角色</th><th style="width:24%">具体人员</th><th style="width:38%">核心诉求</th><th style="width:24%">使用入口</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>报修人</td><td>学生、教师、教职工</td><td>30 秒内提交完毕，不用打字、不用选一堆选项</td><td>手机扫码打开的网页</td></tr>
+      <tr><td>校工</td><td>水电工、木工、IT/电教、网络管理员、保洁</td><td>只收到属于自己工种的工单，能看到位置和故障照片</td><td>手机浏览器打开的响应式网页</td></tr>
+      <tr><td>后勤管理员</td><td>后勤处、总务处负责人</td><td>掌握全场工单状态，处理超时与疑难件</td><td>后台管理端</td></tr>
+      <tr><td>系统管理员</td><td>信息中心</td><td>维护人员、片区与类别映射关系</td><td>后台管理端</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="section-2-2">2.2 典型使用场景</h2>
+  <p><span class="lead-term">场景一，紧急漏水。</span>学生课间发现教室后墙渗水，扫描墙面二维码进入报修页，拍下照片并说一句“这里漏水了”。系统识别为水电类、紧急，自动提示请先远离积水区域，一键提交后进入待确认队列。后勤管理员看到紧急标记，30 秒内确认并派给当班水电工。</p>
+  <p><span class="lead-term">场景二，课前设备故障。</span>教师上课前发现大屏无信号，扫码拍照提交。系统识别为多媒体类、优先级高，派给 IT 与电教岗，教师端可实时看到已接单状态。</p>
+  <p><span class="lead-term">场景三，重复报修合并。</span>同一处漏水被三位学生先后上报。系统检测到同一位置、同一类别、24 小时内重复，自动合并为一张工单并累计报修人数，不重复派单。</p>
+  <p><span class="lead-term">场景四，描述不清。</span>学生只拍了一张模糊的照片，文字写“这里坏了”。系统置信度低于阈值，不自动派单，转入待归类池，由后勤总管人工判断后归入正确类别。</p>
+
+  <h2 id="section-2-3">2.3 痛点与设计对策对照</h2>
+  <table class="data-table">
+    <thead>
+      <tr><th style="width:42%">现状痛点</th><th style="width:58%">设计对策</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>描述口语化、信息不完整</td><td>AI 把照片与口语翻译为结构化工单</td></tr>
+      <tr><td>派单靠人情、靠转发</td><td>类别直接映射工种，按片区与值班表自动分配</td></tr>
+      <tr><td>位置说不清</td><td>扫码定位为强制前置，位置由系统带出而非用户填写</td></tr>
+      <tr><td>重复报修刷屏</td><td>同位置同类故障自动合并，累计报修人数</td></tr>
+      <tr><td>修完没有记录</td><td>全程状态留痕，维修前后照片对比归档</td></tr>
+      <tr><td>故障无统计</td><td>按类别、楼栋、时间段输出报表</td></tr>
+    </tbody>
+  </table>
+
+  <h1 id="section-3">第三章 产品定位与设计原则</h1>
+  <p>本系统是一套轻量的、具备 AI 前置理解能力的校内工单派发系统。它不是一张报修表单，而是把人的模糊描述转换为机器可派单的结构化信息的翻译层，同时把全校零散的报修信息收敛到一个统一的分发中枢。</p>
+  <p><span class="lead-term">原则一，AI 只做建议，不做决定。</span>AI 负责识别、提取、起草，类别与优先级必须经过人工确认关口。这样既降低报修人的输入成本，又保证出错时责任可追溯。</p>
+  <p><span class="lead-term">原则二，位置必须结构化。</span>AI 能看出这是漏水，但看不出这是三号楼二层西侧厕所。位置信息通过二维码、楼栋与房间编号强制约束，不依赖用户的文字描述。</p>
+  <p><span class="lead-term">原则三，三十秒原则。</span>报修人侧的操作路径必须控制在三步以内：扫码、拍照、提交。任何超过三步的流程设计都需要重新评审。</p>
+  <p><span class="lead-term">原则四，全流程留痕。</span>每一次状态变化都记录操作人与时间。人工修改 AI 建议的内容必须留痕，这是责任划分的依据。</p>
+
+  <h1 id="section-4">第四章 核心业务流程</h1>
+  <p>完整链路分为七步，每一步都明确责任方与输出。</p>
+  <table class="data-table">
+    <thead>
+      <tr><th style="width:8%" class="num">步骤</th><th style="width:20%">环节</th><th style="width:16%">责任方</th><th style="width:56%">动作与输出</th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="num">1</td><td>提交报修</td><td>报修人</td><td>扫描门牌二维码进入报修页，拍摄照片，可选补充一句语音或文字描述，全程控制在 30 秒内。输出原始图片与原始描述。</td></tr>
+      <tr><td class="num">2</td><td>AI 识别</td><td>AI 引擎</td><td>视觉模型判断故障类型，语言模型从口语描述中提取故障现象、严重程度与安全风险。输出结构化故障标签与置信度。</td></tr>
+      <tr><td class="num">3</td><td>生成工单草稿</td><td>AI 引擎</td><td>生成规范化的工单标题与描述，给出建议类别与建议优先级，并检索历史相似工单作为参考。输出待确认草稿。</td></tr>
+      <tr><td class="num">4</td><td>人工确认</td><td>后勤管理员</td><td>核对草稿，可修改类别、调整优先级、补充关键说明，也可将明显无效的报修直接退回。低置信度工单强制进入此环节。</td></tr>
+      <tr><td class="num">5</td><td>生成并派单</td><td>系统</td><td>按类别映射到工种，再依据责任片区、值班表和当前待办量分配具体人员。紧急工单同时推送提醒。</td></tr>
+      <tr><td class="num">6</td><td>接单维修</td><td>校工</td><td>在校工端查看位置、照片、描述与优先级，现场处理后上传维修后照片并标记完成。</td></tr>
+      <tr><td class="num">7</td><td>验收统计</td><td>报修人、管理员</td><td>报修人可对完工结果确认或退回重开。管理端汇总超时工单、高频故障位置与类别分布，为定期巡检提供依据。</td></tr>
+    </tbody>
+  </table>
+
+  <h1 id="section-5">第五章 故障分类体系与派单路由</h1>
+  <p>分类体系是整套系统的字典，AI 分类、人工纠错与派单路由都依赖它。第一版建议只设立七个大类，不做过度细分：类别越细，AI 分类准确率越低，人工纠正成本越高。</p>
+  <table class="data-table">
+    <thead>
+      <tr><th style="width:7%" class="num">序号</th><th style="width:12%">类别</th><th style="width:39%">典型故障</th><th style="width:16%" class="num">默认优先级</th><th style="width:26%">承接工种</th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="num">1</td><td>水电</td><td>漏水、水龙头、下水堵、跳闸、插座灯具</td><td class="num">紧急</td><td>水电工</td></tr>
+      <tr><td class="num">2</td><td>家具</td><td>课桌椅、柜子、床铺、窗帘、储物柜</td><td class="num">普通</td><td>木工</td></tr>
+      <tr><td class="num">3</td><td>多媒体</td><td>电脑、投影、大屏一体机、黑板白板、音响</td><td class="num">高</td><td>IT 与电教岗</td></tr>
+      <tr><td class="num">4</td><td>门窗五金</td><td>门锁、合页、把手、玻璃破损、纱窗</td><td class="num">紧急</td><td>木工与后勤</td></tr>
+      <tr><td class="num">5</td><td>网络通信</td><td>网络、电话、广播、监控、无线信号</td><td class="num">高</td><td>网络管理员</td></tr>
+      <tr><td class="num">6</td><td>环境设施</td><td>厕所、洗手池、饮水机、空调、风扇</td><td class="num">高</td><td>水电与保洁</td></tr>
+      <tr><td class="num">7</td><td>待归类</td><td>描述不清、多问题混合、非设备类</td><td class="num">待判定</td><td>后勤总管</td></tr>
+    </tbody>
+  </table>
+  <p><span class="lead-term">优先级定义。</span>紧急指存在安全风险或影响大面积使用，例如漏水、漏电、玻璃破损，要求 2 小时内响应；高指影响正常教学但可临时绕开，例如当节课就要使用的设备，要求当日响应；普通指不影响使用或可延后处理，例如桌椅轻微晃动，要求三个工作日内响应。</p>
+  <p><span class="lead-term">派单规则。</span>派单分两层：第一层是类别到工种的映射，由分类体系决定；第二层是工种内部的分配，依据责任片区、值班表和当前待办量三个因素。任何自动分配的结果，后勤管理员都可以手动改派。</p>
+  <p class="callout">&nbsp;&nbsp;涉及漏水、漏电、玻璃破碎的报修，无论 AI 置信度高低，一律强制人工复核并标记为紧急，同时向管理员与对应校工双向推送。这一类事件不允许由 AI 独立决定处理路径。</p>
+
+  <h1 id="section-6">第六章 工单状态机与核心字段</h1>
+
+  <h2 id="section-6-1">6.1 状态定义</h2>
+  <p>工单从创建到关闭经历九个状态，状态流转不可跳跃、不可回退，仅退回重开一项例外。</p>
+  <table class="data-table">
+    <thead>
+      <tr><th style="width:16%">状态</th><th style="width:52%">含义</th><th style="width:32%">可流转至</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>草稿</td><td>已上传照片与描述，尚未正式提交</td><td>待确认</td></tr>
+      <tr><td>待确认</td><td>AI 已识别，等待人工核对</td><td>已派单、已驳回</td></tr>
+      <tr><td>已派单</td><td>已分配责任人，等待接单</td><td>已接单</td></tr>
+      <tr><td>已接单</td><td>责任人已确认受理</td><td>维修中</td></tr>
+      <tr><td>维修中</td><td>正在现场处理</td><td>待验收</td></tr>
+      <tr><td>待验收</td><td>校工已完工并上传照片</td><td>已完成、已退回</td></tr>
+      <tr><td>已退回</td><td>报修人或管理员认为未解决</td><td>已派单</td></tr>
+      <tr><td>已完成</td><td>验收通过</td><td>终态</td></tr>
+      <tr><td>已驳回</td><td>重复报修、无效报修或无需维修</td><td>终态</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="section-6-2">6.2 工单核心字段</h2>
+  <table class="data-table">
+    <thead>
+      <tr><th style="width:20%">字段</th><th style="width:16%">类型</th><th style="width:64%">说明</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>工单编号</td><td>字符串</td><td>系统生成，全局唯一</td></tr>
+      <tr><td>报修人标识</td><td>字符串</td><td>免登录模式下取设备指纹加二维码位置，不做实名绑定</td></tr>
+      <tr><td>位置信息</td><td>结构化</td><td>楼栋、楼层、房间号、点位名称、二维码编号</td></tr>
+      <tr><td>原始照片</td><td>图片数组</td><td>支持多张，保留原始文件</td></tr>
+      <tr><td>原始描述</td><td>文本</td><td>报修人填写的口语化描述，可为空</td></tr>
+      <tr><td>AI 识别结果</td><td>结构化</td><td>故障标签、置信度、建议类别、建议优先级</td></tr>
+      <tr><td>最终类别</td><td>枚举</td><td>人工确认后的类别，AI 建议仅作默认值</td></tr>
+      <tr><td>最终优先级</td><td>枚举</td><td>人工确认后的优先级，AI 建议仅作默认值</td></tr>
+      <tr><td>负责人</td><td>外键</td><td>指派到的校工</td></tr>
+      <tr><td>状态</td><td>枚举</td><td>状态机中的当前状态</td></tr>
+      <tr><td>维修后照片</td><td>图片数组</td><td>校工上传，完工必填</td></tr>
+      <tr><td>时间戳</td><td>结构化</td><td>创建、派单、接单、完工、验收各节点时间</td></tr>
+      <tr><td>修改留痕</td><td>结构化</td><td>记录谁在何时把 AI 建议改成了什么</td></tr>
+    </tbody>
+  </table>
+
+  <h1 id="section-7">第七章 功能模块与页面清单</h1>
+
+  <h2 id="section-7-1">7.1 报修端（移动端网页）</h2>
+  <p>页面包括扫码入口页、报修提交页（拍照、补描述、位置确认）、提交成功页（显示预计响应时间）、我的报修列表与详情页。设计要点是位置自动带出且不可编辑、提交按钮始终可见、支持弱网下的草稿暂存。</p>
+  <p><span class="lead-term">关于身份认证。</span>第一版以扫码免登录为主，报修人不需要注册或输入账号，扫门牌二维码即可进入并自动带出位置，最大程度降低使用门槛。系统同时预留可选的学号与工号登录开关，学校在需要追溯报修人、开放评价功能或防止恶意报修时，可在后台一键切换。第一版不开启。</p>
+
+  <h2 id="section-7-2">7.2 人工确认台（后台）</h2>
+  <p>页面包括待确认工单列表（按紧急度与等待时长排序）、确认详情页（左侧照片、右侧 AI 建议与可编辑字段）、驳回与合并操作入口。设计要点是确认动作必须一键完成，不要求管理员填写任何非必填项。</p>
+
+  <h2 id="section-7-3">7.3 校工端（响应式网页）</h2>
+  <p>第一版以移动端浏览器访问的响应式网页实现，不使用独立应用，避免校工安装与更新门槛；后续如有需要再扩展为微信小程序。</p>
+  <p>页面包括我的待办列表、工单详情页（位置、照片、描述、一键拨号）、接单与完工操作、完工照片上传、历史工单查询。设计要点是字号不小于 14 号、按钮点击区域足够大、兼容较旧版本的安卓浏览器。</p>
+
+  <h2 id="section-7-4">7.4 管理端（后台）</h2>
+  <p>页面包括全量工单看板、超时工单预警、人员与片区管理、类别映射配置、统计报表、工单改派与回退操作。</p>
+
+  <h1 id="section-8">第八章 AI 能力设计与边界</h1>
+
+  <h2 id="section-8-1">8.1 AI 承担的能力</h2>
+  <p>AI 在系统中承担四项工作：一是图像识别，判断照片中的故障属于哪个类别；二是信息提取，从口语描述中抽取出位置线索、故障现象与严重程度；三是工单起草，生成规范的标题与结构化描述，把“这边漏水了”改写为“三号楼二层西侧卫生间天花板渗水，持续滴水”；四是相似检索，匹配历史同类工单，为校工提供处理参考。</p>
+
+  <h2 id="section-8-2">8.2 边界与兜底规则</h2>
+  <p>AI 不承担三项工作：不最终确定类别、不直接派单、不对安全事件做判断。为此设置三条兜底规则。</p>
+  <p>第一，置信度低于阈值的工单不自动派单，强制进入人工待确认池。</p>
+  <p>第二，涉及漏水、漏电、玻璃破损、燃气等关键词或图像特征的报修，无论置信度高低，一律强制人工复核并提升为紧急。</p>
+  <p>第三，AI 的每一次建议与实际确认结果的差异都被记录，作为后续优化分类提示词与阈值的依据。</p>
+
+  <h2 id="section-8-3">8.3 模型选择建议</h2>
+  <p>图像识别与文本理解建议采用成熟的多模态大模型接口，通过提示词工程约束输出为固定结构的 JSON，便于程序解析。考虑到学校数据的敏感性，建议优先选择支持数据不用于训练的商用接口，或对图片做去人脸化预处理后再上传。若学校具备本地算力，可考虑开源视觉模型本地部署，代价是识别准确率会有所下降。</p>
+
+  <h1 id="section-9">第九章 技术选型建议</h1>
+  <p>前端方面，报修端与校工端使用同一套响应式网页技术栈，移动端优先，一套代码同时适配手机与电脑浏览器。后端方面，建议采用成熟的后端框架配合云数据库，工单与图片分别存储，图片走对象存储并生成带过期时间的访问链接。通知方面，校内消息推送可依托学校已有的办公平台，同时保留短信兜底，确保紧急工单必达。部署方面，建议部署在校内服务器或学校认可的云环境，数据不出校。</p>
+
+  <h1 id="section-10">第十章 数据模型</h1>
+  <p>系统核心包含六张表：工单表记录全部工单字段与状态；用户表记录校工与管理员，含工种、责任片区、值班状态；位置表记录楼栋、楼层、房间与二维码编号的对应关系；类别映射表记录类别到工种的映射与默认优先级；操作日志表记录每一次状态变更与人工修改；附件表记录图片文件与访问链接。</p>
+  <p>其中位置表与类别映射表是全系统的配置核心，建议在后台提供可视化维护界面，由后勤管理员自行维护，无需开发介入。</p>
+
+  <h1 id="section-11">第十一章 实施路径与里程碑</h1>
+  <p><span class="lead-term">第一阶段，原型验证。</span>完成报修端、AI 识别、人工确认台与校工端的核心流程，在一个楼层或一栋楼试点，重点验证 AI 分类准确率与人工确认的实际工作量。</p>
+  <p><span class="lead-term">第二阶段，单点试点。</span>选取一到两栋教学楼与宿舍楼正式运行，接入真实校工与值班表，跑通派单到验收的完整闭环，收集超时与误报数据。</p>
+  <p><span class="lead-term">第三阶段，全校推广。</span>完成全部楼栋的二维码铺设，接入统计报表与超时预警，建立巡检计划模块。</p>
+  <p><span class="lead-term">第四阶段，能力增强。</span>视需要扩展微信小程序、报修人评价体系、设备台账与预防性维护提醒、故障预测。</p>
+
+  <h1 id="section-12">第十二章 风险与应对</h1>
+  <table class="data-table">
+    <thead>
+      <tr><th style="width:26%">风险</th><th style="width:30%">影响</th><th style="width:44%">应对措施</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>AI 分类准确率不足</td><td>人工确认负担过重，管理员弃用</td><td>第一版类别只设七类，先用人工确认兜底，持续用真实数据优化</td></tr>
+      <tr><td>校工不使用系统</td><td>回到群内派单，系统沦为形式</td><td>校工端做到极简，接入短信提醒，初期由后勤主管在群内引导</td></tr>
+      <tr><td>二维码被撕毁或污损</td><td>无法扫码定位</td><td>预留手动选择楼栋房间的备用入口，二维码按批次补印</td></tr>
+      <tr><td>恶意或玩笑报修</td><td>占用校工时间</td><td>免登录模式下记录设备指纹与提交频次，异常时进入人工复核</td></tr>
+      <tr><td>重复报修导致刷屏</td><td>校工端信息过载</td><td>同位置同类故障自动合并，累计报修人数</td></tr>
+      <tr><td>敏感照片涉及隐私</td><td>数据合规风险</td><td>上传前做去人脸化预处理，图片访问链接设置过期时间</td></tr>
+    </tbody>
+  </table>
+
+  <h1 id="section-13">第十三章 验收与效果指标</h1>
+  <p>第一版上线后以四项指标衡量效果。</p>
+  <table class="data-table">
+    <thead>
+      <tr><th style="width:44%">指标</th><th style="width:24%" class="num">目标值</th><th style="width:32%">说明</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>报修平均提交时长</td><td class="num">低于 30 秒</td><td>从扫码到提交完成</td></tr>
+      <tr><td>AI 分类准确率</td><td class="num">不低于 80%</td><td>人工未修改 AI 建议的比例</td></tr>
+      <tr><td>紧急工单响应率</td><td class="num">不低于 90%</td><td>2 小时内被接单或到场</td></tr>
+      <tr><td>工单闭环率</td><td class="num">不低于 95%</td><td>从提交到验收完成</td></tr>
+    </tbody>
+  </table>
+  <p>同时建议长期跟踪一项过程指标：工单驳回率与退回率。这两项指标反映的是报修质量与维修质量，比单纯的响应速度更能说明系统是否真正解决了问题。</p>
+
+  <h1 id="section-14">第十四章 待确认事项</h1>
+  <p>以下事项需要在开发启动前由学校确认：一是报修人是否需要实名，第一版默认免登录，如需要追溯需开启学号与工号登录；二是校工端第一版采用响应式网页，是否需要同步规划微信小程序；三是二维码的铺设范围与印制方式；四是校工的人员分组、责任片区与值班表；五是是否需要保留报修人评价功能；六是数据存储位置与合规要求；七是需要接入的现有办公平台或短信通道。</p>
+
+</section>
+
+</body>
+</html>
