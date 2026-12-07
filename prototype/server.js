@@ -130,7 +130,10 @@ const SYS_PROMPT = `你是校园器材报修系统的图像与文本理解引擎
 /* -------------------------------------------------------------------------
  *  二、数据持久化（JSON 文件，够用且零依赖）
  * ---------------------------------------------------------------------- */
-let DB = { tickets: [], seq: 20261000, logs: [] };
+let DB = {
+  tickets: [], plans: [], notices: [],
+  seq: 20261000, seqPlan: 1000, seqNotice: 0, logs: []
+};
 
 function ensureDir() {
   try { fs.mkdirSync(UPLOAD_DIR, { recursive: true }); } catch (e) {}
@@ -140,12 +143,17 @@ function loadDB() {
   try {
     if (fs.existsSync(DB_FILE)) DB = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
     if (!Array.isArray(DB.tickets)) DB.tickets = [];
+    if (!Array.isArray(DB.plans)) DB.plans = [];
+    if (!Array.isArray(DB.notices)) DB.notices = [];
     if (!DB.seq) DB.seq = 20261000;
+    if (!DB.seqPlan) DB.seqPlan = 1000;
+    if (!DB.seqNotice) DB.seqNotice = 0;
     if (!Array.isArray(DB.logs)) DB.logs = [];
   } catch (e) {
     console.error('[数据] 读取失败，将以空库启动：' + e.message);
   }
   seedIfEmpty();
+  seedPlansIfEmpty();
 }
 let saveTimer = null;
 function saveDB() {
@@ -162,7 +170,10 @@ function saveDBNow() {
 }
 
 const now = () => Date.now();
+const DAY = 86400000;
 const newId = () => String(++DB.seq);
+const newPlanId = () => 'P' + (++DB.seqPlan);
+const newNoticeId = () => 'N' + (++DB.seqNotice);
 
 /* 首次启动灌入几条示例工单，避免空库演示时无从下手 */
 function seedIfEmpty() {
@@ -224,6 +235,134 @@ function seedIfEmpty() {
   ];
   saveDBNow();
   console.log('[数据] 已初始化示例工单 ' + DB.tickets.length + ' 条');
+}
+
+/* 首次启动灌入示例维保计划 —— 让"定期维修"一上线就能看到效果 */
+function seedPlansIfEmpty() {
+  if (DB.plans.length) return;
+  const t0 = now();
+  const mk = (o) => Object.assign({
+    id: newPlanId(), enabled: true, trace: [], log: [],
+    lastDoneAt: null, lastTicketId: null, lastGeneratedAt: null, soonNoticedFor: null,
+    createdBy: 'ADM', created: t0 - 120 * DAY
+  }, o);
+  DB.plans = [
+    mk({ title: '卫生间给排水管道巡检', cat: 'water', trade: '水工', workerId: 'S01',
+         loc: '3 号楼 2 层 · 西侧卫生间', cycleDays: 30,
+         lastDoneAt: t0 - 27 * DAY, nextDueAt: t0 + 3 * DAY,
+         log: [{ t: t0 - 27 * DAY, k: '完成', d: '李建国 完成上次巡检，未发现异常' }] }),
+    mk({ title: '多媒体教室设备月检', cat: 'media', trade: '电教', workerId: 'S03',
+         loc: '教学南楼 3 层 · 305 教室', cycleDays: 30,
+         lastDoneAt: t0 - 32 * DAY, nextDueAt: t0 - 2 * DAY,
+         log: [{ t: t0 - 32 * DAY, k: '完成', d: '陈志远 完成上次巡检' }] }),
+    mk({ title: '消防通道门锁与闭门器巡检', cat: 'door', trade: '五金工', workerId: 'S05',
+         loc: '全校 · 各楼消防通道', cycleDays: 90,
+         lastDoneAt: t0 - 50 * DAY, nextDueAt: t0 + 40 * DAY,
+         log: [{ t: t0 - 50 * DAY, k: '完成', d: '张文武 完成上次巡检' }] }),
+    mk({ title: '校园网络机柜与交换机巡检', cat: 'network', trade: '网络工', workerId: 'S04',
+         loc: '全校 · 弱电间', cycleDays: 60,
+         lastDoneAt: t0 - 35 * DAY, nextDueAt: t0 + 25 * DAY,
+         log: [{ t: t0 - 35 * DAY, k: '完成', d: '刘涛 完成上次巡检' }] })
+  ];
+  saveDBNow();
+  console.log('[数据] 已初始化示例维保计划 ' + DB.plans.length + ' 条');
+}
+
+/* -------------------------------------------------------------------------
+ *  二-B、维保计划（定期维修）与站内通知
+ * ---------------------------------------------------------------------- */
+/* 计划状态：off 已停用 / overdue 已逾期 / soon 即将到期（3 天内）/ ok 正常 */
+function planStatusOf(p, t) {
+  t = t || now();
+  if (!p.enabled) return 'off';
+  const left = p.nextDueAt - t;
+  if (left <= 0) return 'overdue';
+  if (left <= 3 * DAY) return 'soon';
+  return 'ok';
+}
+function planView(p) {
+  const w = STAFF.find(x => x.id === p.workerId);
+  const t = now();
+  return Object.assign({}, p, {
+    status: planStatusOf(p, t),
+    daysLeft: Math.ceil((p.nextDueAt - t) / DAY),
+    workerName: w ? w.name : '未指派',
+    catName: CATS[p.cat] ? CATS[p.cat].name : '待归类'
+  });
+}
+
+/* 写一条站内通知（同一人同一类型同一目标，24 小时内不重复刷屏） */
+function pushNotice(to, type, title, body, extra) {
+  if (!to) return null;
+  const ex = extra || {};
+  const dup = DB.notices.find(n => n.to === String(to) && n.type === type &&
+    n.ticketId === (ex.ticketId || null) && n.planId === (ex.planId || null) &&
+    now() - n.created < DAY);
+  if (dup) return dup;
+  const n = {
+    id: newNoticeId(), to: String(to), type: type, title: String(title).slice(0, 60),
+    body: String(body || '').slice(0, 160),
+    ticketId: ex.ticketId || null, planId: ex.planId || null,
+    created: now(), read: false
+  };
+  DB.notices.unshift(n);
+  if (DB.notices.length > 600) DB.notices.length = 600;   // 只留最近的，避免 JSON 无限膨胀
+  saveDB();
+  return n;
+}
+
+/* 扫描到期计划 → 自动生成巡检工单（同一计划同一周期只生成一次） */
+function generateInspectTickets() {
+  let made = 0;
+  DB.plans.forEach(function (p) {
+    if (!p.enabled || p.nextDueAt > now()) return;
+    // 已经有未完结的巡检单，就不再重复生成
+    const open = DB.tickets.find(x => x.planId === p.id && ['done', 'rejected'].indexOf(x.status) < 0);
+    if (open) return;
+    const w = STAFF.find(x => x.id === p.workerId) || pickWorker(p.cat);
+    const t = {
+      id: newId(),
+      title: '定期巡检：' + p.title,
+      cat: p.cat, pri: 'normal', conf: 1,
+      safety: false, needHuman: false,
+      loc: p.loc, locRaw: p.loc,
+      rawDesc: '系统按维保计划自动生成',
+      std: '按维保计划每 ' + p.cycleDays + ' 天例行巡检：' + p.title,
+      reporter: 'system', reporterRole: 'system',
+      image: null, aiTags: ['定期巡检'], aiReason: '', aiMode: 'plan',
+      status: 'assigned',
+      workerId: w ? w.id : null, workerTrade: w ? w.trade : p.trade,
+      merged: 0, kind: 'inspect', planId: p.id,
+      trace: [],
+      log: [{ t: now(), k: '自动生成', d: '维保计划到期，系统自动生成巡检工单并派给 ' + (w ? w.name + '（' + w.trade + '）' : '待指派') }],
+      finishNote: '', created: now()
+    };
+    DB.tickets.unshift(t);
+    p.lastTicketId = t.id;
+    p.lastGeneratedAt = now();
+    if (w) pushNotice(w.id, 'inspect', '有新的定期巡检任务',
+      '#' + t.id + ' ' + p.title + ' · ' + p.loc, { ticketId: t.id, planId: p.id });
+    made++;
+  });
+  if (made) {
+    saveDBNow();
+    console.log('[巡检] 维保计划到期，自动生成 ' + made + ' 条巡检工单');
+  }
+  return made;
+}
+
+/* 计划即将到期提前 3 天提醒负责人（同一到期日只提醒一次） */
+function remindSoonPlans() {
+  DB.plans.forEach(function (p) {
+    if (!p.enabled) return;
+    if (planStatusOf(p) !== 'soon') return;
+    if (p.soonNoticedFor === p.nextDueAt) return;
+    p.soonNoticedFor = p.nextDueAt;
+    pushNotice(p.workerId, 'due', '维保任务即将到期',
+      p.title + ' · ' + p.loc + '，还有 ' + Math.ceil((p.nextDueAt - now()) / DAY) + ' 天到期',
+      { planId: p.id });
+  });
+  saveDB();
 }
 
 /* -------------------------------------------------------------------------
@@ -332,6 +471,11 @@ async function callModel(imageDataUrl, loc, desc) {
 
 /* ---------- 小工具 ---------- */
 function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+function fmtDate(ts) {
+  const d = new Date(ts);
+  return (d.getMonth() + 1) + '/' + d.getDate();
+}
 
 /* 把厂商的英文/编码报错翻成学生能看懂的话，界面上直接展示 */
 function friendlyApiError(status, rawText) {
@@ -546,6 +690,7 @@ async function handleRequest(req, res) {
       provider: PROVIDER, model: MODEL, base_url: BASE_URL, endpoint: BASE_URL + '/chat/completions',
       key_name: KEY_NAME, has_key: !!API_KEY, vision: VISION, json_mode: JSON_MODE, fallback: FALLBACK,
       threshold: CONF_NEED_HUMAN, tickets: DB.tickets.length,
+      plans: DB.plans.length, unread_notices: DB.notices.filter(n => !n.read).length,
       node: process.version
     });
   }
@@ -553,6 +698,165 @@ async function handleRequest(req, res) {
   /* ---- 校工与分类字典（前端初始化用） ---- */
   if (p === '/api/meta') {
     return send(res, 200, { ok: true, staff: STAFF, cats: CATS });
+  }
+
+  /* ---- 维保计划（定期维修） ---- */
+  /* 手动触发到期扫描：前端打开维保页时也可以调一次，保证不依赖定时器 */
+  if (p === '/api/plans/scan' && req.method === 'POST') {
+    const made = generateInspectTickets();
+    remindSoonPlans();
+    return send(res, 200, { ok: true, generated: made, plans: DB.plans.map(planView) });
+  }
+
+  if (p === '/api/plans' && req.method === 'GET') {
+    const worker = url.searchParams.get('worker');
+    let list = DB.plans.slice();
+    if (worker) list = list.filter(x => x.workerId === worker);
+    list = list.map(planView).sort((a, b) => a.nextDueAt - b.nextDueAt);
+    const sum = { overdue: 0, soon: 0, ok: 0, off: 0, total: list.length };
+    list.forEach(x => { sum[x.status] = (sum[x.status] || 0) + 1; });
+    return send(res, 200, { ok: true, plans: list, summary: sum });
+  }
+
+  if (p === '/api/plans' && req.method === 'POST') {
+    try {
+      const b = JSON.parse((await readBody(req)) || '{}');
+      const title = String(b.title || '').trim();
+      if (!title) return send(res, 400, { ok: false, error: '请填写计划名称' });
+      const cat = CATS[b.cat] ? b.cat : 'water';
+      const cycle = Math.max(1, Math.min(3650, Number(b.cycleDays) || 30));
+      const w = STAFF.find(x => x.id === b.workerId) || pickWorker(cat);
+      const actor = String(b.actor || '后勤').slice(0, 40);
+      const plan = {
+        id: newPlanId(),
+        title: title.slice(0, 60),
+        cat: cat,
+        trade: w ? w.trade : CATS[cat].trade,
+        workerId: w ? w.id : null,
+        loc: String(b.loc || '未填写位置').slice(0, 80),
+        cycleDays: cycle,
+        lastDoneAt: null,
+        nextDueAt: now() + cycle * DAY,
+        enabled: true,
+        createdBy: actor,
+        created: now(),
+        trace: [],
+        log: [{ t: now(), k: '新建', d: actor + ' 新建维保计划，每 ' + cycle + ' 天一次' }],
+        lastTicketId: null, lastGeneratedAt: null, soonNoticedFor: null
+      };
+      DB.plans.push(plan);
+      saveDB();
+      console.log('[维保] 新建计划 ' + plan.id + ' · ' + plan.title + ' · 每 ' + cycle + ' 天');
+      return send(res, 200, { ok: true, plan: planView(plan) });
+    } catch (e) {
+      return send(res, 400, { ok: false, error: e.message });
+    }
+  }
+
+  const mp = p.match(/^\/api\/plans\/([\w-]+)$/);
+  if (mp && req.method === 'POST') {
+    const plan = DB.plans.find(x => x.id === mp[1]);
+    if (!plan) return send(res, 404, { ok: false, error: '维保计划不存在' });
+    let b;
+    try { b = JSON.parse((await readBody(req)) || '{}'); } catch (e) { return send(res, 400, { ok: false, error: '参数错误' }); }
+    const actor = String(b.actor || '后勤').slice(0, 40);
+    const act = b.action;
+
+    /* 完成本次巡检：下次到期自动顺延一个周期 */
+    if (act === 'done') {
+      const t0 = now();
+      plan.lastDoneAt = t0;
+      plan.nextDueAt = t0 + plan.cycleDays * DAY;
+      plan.soonNoticedFor = null;
+      plan.log.push({ t: t0, k: '完成', d: actor + ' 完成本次巡检' +
+        (b.note ? '：' + String(b.note).slice(0, 120) : '') + '，下次到期 ' + fmtDate(plan.nextDueAt) });
+      /* 关联的巡检工单一起闭环，校工不用再单独点一次完工 */
+      const tk = DB.tickets.find(x => x.planId === plan.id && ['done', 'rejected'].indexOf(x.status) < 0);
+      if (tk) {
+        tk.status = 'done';
+        tk.finishNote = String(b.note || '').slice(0, 300) || '按维保计划完成巡检';
+        tk.log.push({ t: t0, k: '已完成', d: actor + ' 完成巡检：' + (tk.finishNote || '') });
+      }
+      saveDB();
+      return send(res, 200, { ok: true, plan: planView(plan), ticket: tk || null });
+    }
+
+    if (act === 'update') {
+      const changes = [];
+      if (b.title != null && String(b.title).trim() && String(b.title).trim() !== plan.title) {
+        changes.push('名称：' + plan.title + ' → ' + String(b.title).trim().slice(0, 60));
+        plan.title = String(b.title).trim().slice(0, 60);
+      }
+      if (b.loc != null && String(b.loc).trim() && String(b.loc).trim() !== plan.loc) {
+        changes.push('位置：' + plan.loc + ' → ' + String(b.loc).trim().slice(0, 80));
+        plan.loc = String(b.loc).trim().slice(0, 80);
+      }
+      if (b.cat && CATS[b.cat] && b.cat !== plan.cat) {
+        changes.push('类别：' + CATS[plan.cat].name + ' → ' + CATS[b.cat].name);
+        plan.cat = b.cat;
+        plan.trade = CATS[b.cat].trade;
+      }
+      if (b.cycleDays != null) {
+        const c = Math.max(1, Math.min(3650, Number(b.cycleDays) || plan.cycleDays));
+        if (c !== plan.cycleDays) {
+          changes.push('周期：' + plan.cycleDays + ' 天 → ' + c + ' 天');
+          plan.cycleDays = c;
+          plan.nextDueAt = (plan.lastDoneAt || now()) + c * DAY;
+          plan.soonNoticedFor = null;
+        }
+      }
+      if (b.workerId) {
+        const w = STAFF.find(x => x.id === b.workerId);
+        if (w && w.id !== plan.workerId) {
+          const old = STAFF.find(x => x.id === plan.workerId);
+          changes.push('负责人：' + (old ? old.name : '未指派') + ' → ' + w.name);
+          plan.workerId = w.id;
+          plan.trade = w.trade;
+        }
+      }
+      if (changes.length) {
+        plan.trace.push({ t: now(), by: actor, note: changes.join('；') });
+        plan.log.push({ t: now(), k: '修改', d: actor + ' 修改计划：' + changes.join('；') });
+      }
+      saveDB();
+      return send(res, 200, { ok: true, plan: planView(plan) });
+    }
+
+    if (act === 'toggle') {
+      plan.enabled = !plan.enabled;
+      plan.log.push({ t: now(), k: plan.enabled ? '启用' : '停用', d: actor + (plan.enabled ? ' 启用计划' : ' 停用计划') });
+      saveDB();
+      return send(res, 200, { ok: true, plan: planView(plan) });
+    }
+
+    if (act === 'delete') {
+      DB.plans = DB.plans.filter(x => x.id !== plan.id);
+      saveDBNow();
+      return send(res, 200, { ok: true, deleted: plan.id });
+    }
+
+    return send(res, 400, { ok: false, error: '未知操作' });
+  }
+
+  /* ---- 站内通知：派单 / 转派 / 巡检任务 / 即将到期 ---- */
+  if (p === '/api/notices' && req.method === 'GET') {
+    const user = String(url.searchParams.get('user') || '');
+    const list = DB.notices.filter(n => n.to === user).slice(0, 40);
+    const unread = DB.notices.filter(n => n.to === user && !n.read).length;
+    return send(res, 200, { ok: true, notices: list, unread: unread });
+  }
+  if (p === '/api/notices/read' && req.method === 'POST') {
+    let b;
+    try { b = JSON.parse((await readBody(req)) || '{}'); } catch (e) { b = {}; }
+    const user = String(b.user || '');
+    let n = 0;
+    DB.notices.forEach(function (x) {
+      if (x.to !== user || x.read) return;
+      if (b.id && x.id !== b.id) return;
+      x.read = true; n++;
+    });
+    saveDB();
+    return send(res, 200, { ok: true, updated: n });
   }
 
   /* ---- AI 识别 ---- */
@@ -707,6 +1011,10 @@ async function handleRequest(req, res) {
         t.log.push({ t: now(), k: '审核', d: actor + ' 确认并派单给 ' + w.name + '（' + w.trade + '）' +
           (changes.length ? '，修改了 AI 建议（已留痕）' : '，直接采纳 AI 建议') });
         t.log.push({ t: now(), k: '已派单', d: '已推送到 ' + w.name + ' 的校工端' });
+        /* 主动通知校工：不用自己刷页面等活儿 */
+        pushNotice(w.id, 'assigned', '有新工单派给你',
+          '#' + t.id + ' ' + t.title + ' · ' + t.loc + '（' + (t.pri === 'urgent' ? '紧急' : t.pri === 'high' ? '高' : '普通') + '）',
+          { ticketId: t.id });
       } else {
         t.log.push({ t: now(), k: '审核', d: actor + ' 已核对 AI 建议' + (changes.length ? '并作出修改' : '，未作修改') });
       }
@@ -727,12 +1035,21 @@ async function handleRequest(req, res) {
       if (!w) return send(res, 400, { ok: false, error: '目标校工不存在' });
       const from = STAFF.find(x => x.id === t.workerId);
       const fromName = from ? from.name + '（' + from.trade + '）' : '未指派';
+      const prevWorker = t.workerId;
       t.workerId = w.id; t.workerTrade = w.trade;
       t.cat = b.cat && CATS[b.cat] ? b.cat : t.cat;
       t.status = 'assigned';
       t.trace.push({ t: now(), by: actor, note: '转派：' + fromName + ' → ' + w.name + '（' + w.trade + '）' });
       t.log.push({ t: now(), k: '转派', d: actor + ' 将工单从 ' + fromName + ' 转派给 ' + w.name + '（' + w.trade + '）' +
         (b.reason ? '，原因：' + String(b.reason).slice(0, 80) : '') });
+      /* 通知接手的人；原负责人不是自己的话也知会一声 */
+      pushNotice(w.id, 'reassigned', '有一张工单转派给你',
+        '#' + t.id + ' ' + t.title + ' · ' + t.loc + '（来自 ' + fromName + '）',
+        { ticketId: t.id });
+      if (prevWorker && prevWorker !== w.id) {
+        pushNotice(prevWorker, 'reassigned', '工单已转派给其他工种',
+          '#' + t.id + ' ' + t.title + ' 已转给 ' + w.name + '（' + w.trade + '）', { ticketId: t.id });
+      }
       saveDB();
       return send(res, 200, { ok: true, ticket: t });
     }
@@ -745,6 +1062,26 @@ async function handleRequest(req, res) {
       if (to === 'verifying' || to === 'done') t.finishNote = String(b.note || '').slice(0, 300);
       const STN = { accepted:'接单', repairing:'维修中', verifying:'待验收', done:'已完成', returned:'已退回' };
       t.log.push({ t: now(), k: STN[to], d: actor + ' ' + (b.note ? String(b.note).slice(0, 200) : STN[to]) });
+
+      /* 报修人要知道进展：待验收 / 已完成都通知一声 */
+      if ((to === 'verifying' || to === 'done') && t.reporter && t.reporter !== 'system') {
+        pushNotice(t.reporter, to === 'done' ? 'done' : 'verifying',
+          to === 'done' ? '你的报修已完成' : '你的报修已维修，待你验收',
+          '#' + t.id + ' ' + t.title + ' · ' + t.loc + (t.finishNote ? '（' + t.finishNote + '）' : ''),
+          { ticketId: t.id });
+      }
+
+      /* 巡检工单完工 → 对应维保计划自动顺延到下一个周期 */
+      if (to === 'done' && t.kind === 'inspect' && t.planId) {
+        const plan = DB.plans.find(x => x.id === t.planId);
+        if (plan) {
+          const t0 = now();
+          plan.lastDoneAt = t0;
+          plan.nextDueAt = t0 + plan.cycleDays * DAY;
+          plan.soonNoticedFor = null;
+          plan.log.push({ t: t0, k: '完成', d: actor + ' 完成巡检工单 #' + t.id + '，下次到期 ' + fmtDate(plan.nextDueAt) });
+        }
+      }
       saveDB();
       return send(res, 200, { ok: true, ticket: t });
     }
@@ -820,6 +1157,14 @@ server.on('error', e => {
 });
 
 loadDB();
+
+/* 启动即扫描一次到期计划，之后每分钟检查一次：
+   到期的计划自动生成巡检工单，3 天内到期的提前提醒负责人 */
+try { generateInspectTickets(); remindSoonPlans(); } catch (e) { console.error('[巡检] 首次扫描失败：' + e.message); }
+setInterval(function () {
+  try { generateInspectTickets(); remindSoonPlans(); } catch (e) { console.error('[巡检] 扫描失败：' + e.message); }
+}, 60000);
+
 server.listen(PORT, HOST, () => {
   const lh = HOST === '127.0.0.1' ? 'localhost' : HOST;
   console.log('');
@@ -834,7 +1179,7 @@ server.listen(PORT, HOST, () => {
   console.log('  接口地址   ' + BASE_URL + '/chat/completions');
   console.log('  图片输入   ' + (VISION ? '开启（支持拍照识图）' : '关闭（仅用文字描述）') +
               ' · JSON 模式 ' + (JSON_MODE ? '开启' : '关闭') + ' · 失败回退 ' + (FALLBACK ? '开启' : '关闭'));
-  console.log('  数据文件   ' + DB_FILE + '（当前 ' + DB.tickets.length + ' 条工单）');
+  console.log('  数据文件   ' + DB_FILE + '（当前 ' + DB.tickets.length + ' 条工单 / ' + DB.plans.length + ' 条维保计划）');
   console.log('');
   if (!API_KEY) {
     console.log('  接真实识图：');

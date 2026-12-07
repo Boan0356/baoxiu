@@ -268,6 +268,35 @@ textarea.input{resize:vertical;line-height:1.6}
 @keyframes sh{0%{background-position:100% 50%}100%{background-position:0 50%}}
 
 /* ---------------- 响应式 ---------------- */
+/* ---- 维保计划：桌面表格 / 手机卡片 二选一 ---- */
+.only-mob{display:none}
+@media (max-width:820px){
+  .only-desk{display:none!important}
+  .only-mob{display:block}
+}
+/* ---- 通知铃铛 ---- */
+.bell-wrap{position:relative;display:inline-block}
+.bell{position:relative;width:34px;height:34px;border-radius:9px;border:1px solid var(--line);
+  background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.bell:hover{background:#f8fafc}
+.nb{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;
+  background:#dc2626;color:#fff;font-size:10.5px;font-weight:700;line-height:17px;text-align:center}
+.notice-pop{position:absolute;right:0;top:42px;width:312px;max-height:400px;overflow:auto;background:#fff;
+  border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(15,23,42,.16);z-index:60}
+.np-h{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;
+  border-bottom:1px solid var(--line);font-size:13px;position:sticky;top:0;background:#fff}
+.nt{display:flex;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer}
+.nt:hover{background:#f8fafc}
+.nt .dot{width:6px;height:6px;border-radius:50%;background:transparent;flex-shrink:0;margin-top:6px}
+.nt.un .dot{background:#1d4ed8}
+.nt b{display:block;font-size:12.5px;font-weight:650}
+.nt span{display:block;font-size:11.5px;color:var(--ink2);margin-top:2px;line-height:1.5}
+.nt em{display:block;font-size:10.5px;color:var(--ink3);font-style:normal;margin-top:3px}
+.nt-empty{padding:22px 12px;text-align:center;color:var(--ink3);font-size:12px}
+@media (max-width:560px){
+  .notice-pop{position:fixed;left:12px;right:12px;top:auto;width:auto}
+}
+
 @media (max-width:1024px){
   .report-grid{grid-template-columns:1fr}
   .split{grid-template-columns:1fr}
@@ -323,6 +352,11 @@ var S = {
   user: null,
   view: '',
   tickets: [],
+  plans: [],
+  summary: null,
+  notices: [],
+  unread: 0,
+  noticeOpen: false,
   loading: true,
   rev: { sel: null, cat: '', pri: '', title: '', std: '', workerId: '', busy: false },
   rep: { img: null, size: '', loc: '', desc: '', busy: false, step: 0, result: null, submitting: false, merged: null },
@@ -484,6 +518,28 @@ function api(path, body, method, timeoutMs) {
 function loadTickets() {
   return api('/api/tickets').then(function (j) { S.tickets = j.tickets || []; });
 }
+function loadNotices() {
+  if (!S.user) return Promise.resolve();
+  return api('/api/notices?user=' + encodeURIComponent(S.user.id)).then(function (j) {
+    S.notices = j.notices || [];
+    S.unread = j.unread || 0;
+  });
+}
+/* 20 秒轮询一次未读：派单/转派/巡检到期不用手动刷新就能看到 */
+var NOTICE_TIMER = null;
+function startNoticePoll() {
+  if (NOTICE_TIMER) return;
+  NOTICE_TIMER = setInterval(function () {
+    if (!S.user || !NET.ok) return;
+    loadNotices().then(function () {
+      var box = document.querySelector('.bell-wrap');
+      if (!box) return;
+      var tmp = document.createElement('div');
+      tmp.innerHTML = noticeBell();
+      if (tmp.firstChild) box.parentNode.replaceChild(tmp.firstChild, box);
+    }).catch(function () {});
+  }, 20000);
+}
 function pendingList() {
   return S.tickets.filter(function (t) { return t.status === 'pending'; });
 }
@@ -568,6 +624,7 @@ function doLogin() {
   try { localStorage.setItem(SESSION_KEY, JSON.stringify(user)); } catch (e) {}
   S.view = defaultView();
   S.rev.sel = null;
+  startNoticePoll();
   refresh(true);
 }
 
@@ -599,7 +656,9 @@ function icon(name, color, size) {
     inbox: '<path d="M4 13l2.4-7h11.2L20 13v6H4z" fill="none" stroke="' + c + '" stroke-width="1.6" stroke-linejoin="round"/><path d="M4 13h5l1 2h4l1-2h5" fill="none" stroke="' + c + '" stroke-width="1.6"/>',
     swap: '<path d="M4 8h13l-3-3M20 16H7l3 3" fill="none" stroke="' + c + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
     alert: '<path d="M12 4.5 21 19.5H3z" fill="none" stroke="' + c + '" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 10v4.2M12 17.2v.2" stroke="' + c + '" stroke-width="1.9" stroke-linecap="round"/>',
-    plug: '<path d="M9 3v6M15 3v6M6 9h12v3a6 6 0 0 1-12 0z" fill="none" stroke="' + c + '" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 18v3" stroke="' + c + '" stroke-width="1.6" stroke-linecap="round"/>'
+    plug: '<path d="M9 3v6M15 3v6M6 9h12v3a6 6 0 0 1-12 0z" fill="none" stroke="' + c + '" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 18v3" stroke="' + c + '" stroke-width="1.6" stroke-linecap="round"/>',
+    calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.2" fill="none" stroke="' + c + '" stroke-width="1.6"/><path d="M3.5 9.5h17M8 3v4M16 3v4" stroke="' + c + '" stroke-width="1.6" stroke-linecap="round"/>',
+    bell: '<path d="M6 16V10a6 6 0 1 1 12 0v6l1.6 2.4H4.4z" fill="none" stroke="' + c + '" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0" fill="none" stroke="' + c + '" stroke-width="1.6" stroke-linecap="round"/>'
   };
   return '<svg viewBox="0 0 24 24" width="' + s + '" height="' + s + '" aria-hidden="true">' + (p[name] || p.wrench) + '</svg>';
 }
@@ -615,13 +674,49 @@ function navItems() {
     items.push({ k: 'mine', label: '我的报修', ic: 'list' });
   } else if (r === 'staff') {
     items.push({ k: 'worker', label: '我的工单', ic: 'wrench' });
+    items.push({ k: 'plans', label: '维保任务', ic: 'calendar', badge: planBadgeFor(S.user.id) });
     items.push({ k: 'all', label: '全部工单', ic: 'list' });
   } else {
     items.push({ k: 'review', label: '审核派单', ic: 'inbox', badge: pendingList().length });
+    items.push({ k: 'plans', label: '维保计划', ic: 'calendar', badge: planBadge() });
     items.push({ k: 'all', label: '全部工单', ic: 'list' });
     items.push({ k: 'dashboard', label: '统计看板', ic: 'grid' });
   }
   return items;
+}
+
+/* 逾期计划数（后勤端导航红点） */
+function planBadge() {
+  return S.plans.filter(function (p) { return p.status === 'overdue'; }).length;
+}
+/* 某个校工名下逾期/即将到期数 */
+function planBadgeFor(wid) {
+  return S.plans.filter(function (p) {
+    return p.workerId === wid && (p.status === 'overdue' || p.status === 'soon');
+  }).length;
+}
+
+/* 通知铃铛：派单、转派、巡检到期、报修进展都从这里提醒 */
+function noticeBell() {
+  var n = S.unread || 0;
+  var items = S.notices.slice(0, 12).map(function (x) {
+    return '<div class="nt' + (x.read ? '' : ' un') + '" data-act="notice-open" data-tk="' + esc(x.ticketId || '') +
+      '" data-pl="' + esc(x.planId || '') + '">' +
+      '<i class="dot"></i><div><b>' + esc(x.title) + '</b><span>' + esc(x.body) + '</span>' +
+      '<em>' + relTime(x.created) + '</em></div></div>';
+  }).join('');
+  if (!S.notices.length) items = '<div class="nt-empty">暂时没有通知</div>';
+  return '<div class="bell-wrap">' +
+    '<button class="bell" data-act="notice-toggle" title="通知">' +
+      icon('bell', S.noticeOpen ? '#1d4ed8' : '#475569', 17) +
+      (n ? '<span class="nb">' + (n > 99 ? '99+' : n) + '</span>' : '') +
+    '</button>' +
+    (S.noticeOpen
+      ? '<div class="notice-pop"><div class="np-h"><b>通知</b>' +
+          (n ? '<button class="btn ghost sm" data-act="notice-read-all">全部已读</button>' : '') +
+        '</div>' + items + '</div>'
+      : '') +
+  '</div>';
 }
 
 function netBadge() {
@@ -657,6 +752,7 @@ function shell(content) {
       '<small>CampusRepair</small></div>' +
     '<nav class="nav">' + items + '</nav>' +
     '<div class="userbox">' +
+      noticeBell() +
       netBadge() +
       '<span class="mode-dot ' + (live ? '' : 'mock') + '" title="' + (live ? '真实模型识别' : '规则识别（未配置 API Key）') + '">' +
         '<i></i><span>' + (live ? esc(S.health.model) : '规则演示') + '</span></span>' +
@@ -692,6 +788,7 @@ function renderView() {
     case 'mine': return viewMine();
     case 'review': return viewReview();
     case 'worker': return viewWorker();
+    case 'plans': return viewPlans();
     case 'all': return viewAll();
     case 'dashboard': return viewDashboard();
     default: return viewReport();
@@ -702,7 +799,13 @@ function refresh(withTickets) {
   S.loading = true;
   if (!S.user) { S.loading = false; paint(); return Promise.resolve(); }
   paint();
-  return (withTickets ? loadTickets() : Promise.resolve())
+  return (withTickets
+      ? Promise.all([
+          loadTickets(),
+          loadPlans().catch(function () {}),
+          loadNotices().catch(function () {})
+        ])
+      : Promise.resolve())
     .then(function () { S.loading = false; paint(); })
     .catch(function (e) {
       S.loading = false;
@@ -1170,6 +1273,182 @@ function doWorkerStatus(id, to) {
     .catch(function (e) { toast(e.message || '操作失败', 'err'); });
 }
 
+/* -------------------------------- 维保计划 -------------------------------- */
+var PLAN_ST = {
+  overdue: { label: '已逾期',   color: '#dc2626' },
+  soon:    { label: '即将到期', color: '#d97706' },
+  ok:      { label: '正常',     color: '#16a34a' },
+  off:     { label: '已停用',   color: '#64748b' }
+};
+function planStTag(st) {
+  var m = PLAN_ST[st] || PLAN_ST.ok;
+  return '<span class="st"><i style="background:' + m.color + '"></i>' + m.label + '</span>';
+}
+function dueText(p) {
+  if (p.status === 'off') return '已停用';
+  if (p.daysLeft < 0) return '逾期 ' + Math.abs(p.daysLeft) + ' 天';
+  if (p.daysLeft === 0) return '今天到期';
+  return p.daysLeft + ' 天后到期';
+}
+function loadPlans() {
+  return api('/api/plans').then(function (j) {
+    S.plans = j.plans || [];
+    S.summary = j.summary || null;
+    return j;
+  });
+}
+function viewPlans() {
+  var isAdmin = S.user.role === 'admin';
+  var list = (isAdmin ? S.plans.slice() : S.plans.filter(function (p) { return p.workerId === S.user.id; }))
+    .sort(function (a, b) { return a.nextDueAt - b.nextDueAt; });
+
+  var sum = { overdue: 0, soon: 0, ok: 0, off: 0 };
+  list.forEach(function (p) { sum[p.status] = (sum[p.status] || 0) + 1; });
+
+  var head = '<div class="page-h"><div><h2>' + (isAdmin ? '维保计划' : '维保任务') + '</h2>' +
+    '<p>' + (isAdmin
+      ? '按周期主动巡检 —— 到期自动生成工单派给负责师傅，完成本次后自动顺延下一个周期。'
+      : '后勤排给你的定期巡检任务，到点会自动变成工单出现在「我的工单」里。') + '</p></div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+      '<button class="btn sm" data-act="plan-scan">检查到期</button>' +
+      (isAdmin ? '<button class="btn pri" data-act="plan-new">' + icon('calendar', '#fff', 15) + '新建计划</button>' : '') +
+    '</div></div>';
+
+  var stats = [
+    ['已逾期', sum.overdue, '已自动生成巡检工单', '#dc2626'],
+    ['3 天内到期', sum.soon, '已提醒负责人', '#d97706'],
+    ['正常', sum.ok, '按周期执行中', '#16a34a'],
+    ['已停用', sum.off, '暂停提醒', '#64748b']
+  ].map(function (x) {
+    return '<div class="stat"><div class="sl">' + x[0] + '</div>' +
+      '<div class="sv" style="color:' + x[3] + '">' + x[1] + '</div>' +
+      '<div class="sd">' + x[2] + '</div></div>';
+  }).join('');
+
+  if (!list.length) {
+    return head + '<div class="stats">' + stats + '</div>' +
+      '<div class="card" style="margin-top:14px"><div class="empty"><div class="e1">' + icon('calendar', '#94a3b8', 30) + '</div>' +
+        (isAdmin ? '还没有维保计划，点右上角「新建计划」开始。' : '后勤还没有给你安排定期巡检任务。') +
+      '</div></div>';
+  }
+
+  var options = '';
+  if (isAdmin || list.some(function (p) { return p.workerId === S.user.id; })) {
+    options = 'plan-op';
+  }
+
+  var rows = list.map(function (p) {
+    var ops = '';
+    if (isAdmin || p.workerId === S.user.id) {
+      ops += '<button class="btn ok sm" data-act="plan-done" data-id="' + p.id + '">完成本次</button>';
+    }
+    if (isAdmin) {
+      ops += '<button class="btn sm" data-act="plan-edit" data-id="' + p.id + '">编辑</button>' +
+             '<button class="btn ghost sm" data-act="plan-toggle" data-id="' + p.id + '">' + (p.enabled ? '停用' : '启用') + '</button>';
+    }
+    return '<tr>' +
+      '<td><b>' + esc(p.title) + '</b><div class="muted" style="font-size:11.5px">' + esc(p.loc) + '</div></td>' +
+      '<td>' + esc(p.catName) + '</td>' +
+      '<td>' + esc(p.workerName) + '</td>' +
+      '<td>每 ' + p.cycleDays + ' 天</td>' +
+      '<td>' + fmtTime(p.nextDueAt) + '<div class="muted" style="font-size:11.5px">' + dueText(p) + '</div></td>' +
+      '<td>' + planStTag(p.status) + '</td>' +
+      '<td style="white-space:nowrap">' + ops + '</td>' +
+    '</tr>';
+  }).join('');
+
+  var table = '<div class="card only-desk" style="margin-top:14px"><div class="card-h"><h3>计划列表</h3>' +
+      '<span class="sub">共 ' + list.length + ' 条 · 按到期时间排序</span></div>' +
+      '<div style="overflow:auto"><table class="tbl"><thead><tr>' +
+      '<th>计划 / 位置</th><th>类别</th><th>负责人</th><th>周期</th><th>下次到期</th><th>状态</th><th>操作</th>' +
+      '</tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+
+  var cards = list.map(function (p) {
+    var ops = '';
+    if (isAdmin || p.workerId === S.user.id) {
+      ops += '<button class="btn ok sm" data-act="plan-done" data-id="' + p.id + '">完成本次</button>';
+    }
+    if (isAdmin) ops += '<button class="btn sm" data-act="plan-edit" data-id="' + p.id + '">编辑</button>';
+    return '<div class="card" style="box-shadow:none;margin-bottom:10px"><div class="card-b">' +
+      '<div style="font-weight:650;font-size:14px">' + esc(p.title) + '</div>' +
+      '<div style="font-size:12px;color:var(--ink2);margin-top:3px">' + esc(p.loc) + ' · ' + esc(p.workerName) + '</div>' +
+      '<div style="font-size:11.5px;color:var(--ink3);margin-top:6px;display:flex;gap:9px;flex-wrap:wrap;align-items:center">' +
+        planStTag(p.status) + '<span>每 ' + p.cycleDays + ' 天</span><span>' + dueText(p) + '</span></div>' +
+      (ops ? '<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:10px">' + ops + '</div>' : '') +
+    '</div></div>';
+  }).join('');
+
+  return head + '<div class="stats">' + stats + '</div>' + table +
+    '<div class="only-mob" style="margin-top:14px">' + cards + '</div>';
+}
+
+function doPlanScan() {
+  api('/api/plans/scan', {}, 'POST').then(function (j) {
+    toast(j.generated ? '已自动生成 ' + j.generated + ' 条巡检工单' : '没有新的到期计划', 'ok');
+    return Promise.all([loadPlans(), loadTickets(), loadNotices()]);
+  }).then(function () { paint(); })
+    .catch(function (e) { toast(e.message || '检查失败', 'err'); });
+}
+
+function openPlanNew() {
+  var firstCat = Object.keys(S.cats)[0] || 'water';
+  var pool = S.staff.filter(function (x) { return !x.admin; });
+  var w = pool.filter(function (x) { return x.trade === catTrade(firstCat); })[0] || pool[0];
+  S.modal = { type: 'plan', mode: 'new', title: '', loc: '',
+              cat: firstCat, cycleDays: 30, workerId: w ? w.id : '' };
+  renderModal();
+}
+function openPlanEdit(id) {
+  var p = S.plans.filter(function (x) { return x.id === id; })[0];
+  if (!p) return;
+  S.modal = { type: 'plan', mode: 'edit', id: p.id, title: p.title, loc: p.loc,
+              cat: p.cat, cycleDays: p.cycleDays, workerId: p.workerId };
+  renderModal();
+}
+function savePlan() {
+  var m = S.modal;
+  if (!m) return;
+  if (!String(m.title || '').trim()) { toast('请填写计划名称', 'err'); return; }
+  var body = {
+    title: m.title, loc: m.loc, cat: m.cat,
+    cycleDays: Number(m.cycleDays) || 30,
+    workerId: m.workerId, actor: S.user.name
+  };
+  var isEdit = m.mode === 'edit';
+  var req = isEdit
+    ? api('/api/plans/' + m.id, Object.assign({ action: 'update' }, body), 'POST')
+    : api('/api/plans', body, 'POST');
+
+  req.then(function () {
+    S.modal = null; renderModal();
+    toast(isEdit ? '计划已更新' : '计划已创建', 'ok');
+    return Promise.all([loadPlans(), loadTickets()]);
+  }).then(function () { paint(); })
+    .catch(function (e) { toast(e.message || '保存失败', 'err'); });
+}
+function doPlanDone(id) {
+  api('/api/plans/' + id, { action: 'done', actor: S.user.name, note: '' }, 'POST')
+    .then(function (j) {
+      toast('已标记完成，下次 ' + fmtTime(j.plan.nextDueAt) + ' 到期', 'ok');
+      return Promise.all([loadPlans(), loadTickets(), loadNotices()]);
+    }).then(function () { paint(); })
+      .catch(function (e) { toast(e.message || '操作失败', 'err'); });
+}
+function doPlanToggle(id) {
+  api('/api/plans/' + id, { action: 'toggle', actor: S.user.name }, 'POST')
+    .then(function () { return loadPlans(); })
+    .then(function () { paint(); })
+    .catch(function (e) { toast(e.message || '操作失败', 'err'); });
+}
+function markNoticesRead() {
+  api('/api/notices/read', { user: S.user.id }, 'POST')
+    .then(function () {
+      S.notices.forEach(function (n) { n.read = true; });
+      S.unread = 0;
+      paint();
+    }).catch(function () {});
+}
+
 /* -------------------------------- 全部工单 -------------------------------- */
 function viewAll() {
   var rows = filteredTickets();
@@ -1312,6 +1591,10 @@ function renderModal() {
   var root = ensureModalRoot();
   if (!S.modal) { root.innerHTML = ''; return; }
   var m = S.modal;
+
+  /* 维保计划弹窗不对应工单，单独走一条分支 */
+  if (m.type === 'plan') { root.innerHTML = planModal(m); return; }
+
   var t = m.id ? S.tickets.filter(function (x) { return x.id === m.id; })[0] : null;
   if (!t) { root.innerHTML = ''; S.modal = null; return; }
 
@@ -1360,6 +1643,42 @@ function renderModal() {
       '<div class="modal-f"><button class="btn" data-act="close-modal">取消</button>' +
         '<button class="btn danger" data-act="reject-submit">确认驳回</button></div></div></div>';
   }
+}
+
+/* 新建 / 编辑维保计划的弹窗 */
+function planModal(m) {
+  var isEdit = m.mode === 'edit';
+  var catOpts = Object.keys(S.cats).map(function (k) {
+    return '<option value="' + k + '"' + (m.cat === k ? ' selected' : '') + '>' +
+      esc(S.cats[k].name) + '（' + esc(S.cats[k].trade) + '）</option>';
+  }).join('');
+  var workerOpts = S.staff.filter(function (w) { return !w.admin; }).map(function (w) {
+    return '<option value="' + w.id + '"' + (m.workerId === w.id ? ' selected' : '') + '>' +
+      esc(w.name) + ' · ' + esc(w.trade) + '</option>';
+  }).join('');
+  var cycles = [7, 14, 15, 30, 60, 90, 180, 365].map(function (d) {
+    return '<option value="' + d + '"' + (String(m.cycleDays) === String(d) ? ' selected' : '') + '>每 ' + d + ' 天</option>';
+  }).join('');
+
+  return '<div class="mask" data-act="close-modal"><div class="modal" data-stop="1">' +
+    '<div class="modal-h"><h3>' + (isEdit ? '编辑维保计划' : '新建维保计划') + '</h3>' +
+      '<button class="btn ghost sm" data-act="close-modal">✕</button></div>' +
+    '<div class="modal-b">' +
+      '<div class="field"><label>计划名称 <span class="req">*</span></label>' +
+        '<input class="input" data-model="plan.title" value="' + esc(m.title || '') + '" placeholder="例如：卫生间给排水管道巡检"></div>' +
+      '<div class="field"><label>位置</label>' +
+        '<input class="input" data-model="plan.loc" value="' + esc(m.loc || '') + '" placeholder="例如：3 号楼 2 层 · 西侧卫生间"></div>' +
+      '<div class="field"><label>故障类别（决定派给哪个工种）</label>' +
+        '<select class="input" data-model="plan.cat">' + catOpts + '</select></div>' +
+      '<div class="field"><label>巡检周期</label>' +
+        '<select class="input" data-model="plan.cycleDays">' + cycles + '</select></div>' +
+      '<div class="field"><label>负责人</label>' +
+        '<select class="input" data-model="plan.workerId">' + workerOpts + '</select></div>' +
+      '<div class="hint">到期后系统自动生成巡检工单派给负责人；点「完成本次」会自动顺延下一个周期。</div>' +
+    '</div>' +
+    '<div class="modal-f"><button class="btn" data-act="close-modal">取消</button>' +
+      '<button class="btn pri" data-act="plan-save">' + (isEdit ? '保存修改' : '创建计划') + '</button></div>' +
+  '</div></div>';
 }
 
 function detailModal(t) {
@@ -1527,6 +1846,11 @@ function makeSample(kind) {
 /* --------------------------------- 交互 ---------------------------------- */
 function onClick(e) {
   var el = e.target.closest('[data-act]');
+  /* 点通知面板以外的地方就收起来 */
+  if (S.noticeOpen && !e.target.closest('.bell-wrap')) {
+    S.noticeOpen = false;
+    if (!el) { paint(); return; }
+  }
   if (!el) return;
   var act = el.getAttribute('data-act');
 
@@ -1553,6 +1877,35 @@ function onClick(e) {
     case 'logout':
       doLogout();
       break;
+    case 'notice-toggle':
+      S.noticeOpen = !S.noticeOpen;
+      if (S.noticeOpen) {
+        loadNotices().then(function () { paint(); }).catch(function () { paint(); });
+      } else paint();
+      break;
+    case 'notice-read-all':
+      markNoticesRead();
+      break;
+    case 'notice-open':
+      var ntTk = el.getAttribute('data-tk');
+      var ntPl = el.getAttribute('data-pl');
+      S.noticeOpen = false;
+      if (ntTk && S.tickets.some(function (x) { return x.id === ntTk; })) {
+        S.modal = { type: 'detail', id: ntTk };
+        paint();
+        renderModal();
+      } else if (ntPl) {
+        S.view = 'plans';
+        paint();
+        refresh(true);
+      } else paint();
+      break;
+    case 'plan-scan': doPlanScan(); break;
+    case 'plan-new': openPlanNew(); break;
+    case 'plan-edit': openPlanEdit(el.getAttribute('data-id')); break;
+    case 'plan-done': doPlanDone(el.getAttribute('data-id')); break;
+    case 'plan-toggle': doPlanToggle(el.getAttribute('data-id')); break;
+    case 'plan-save': savePlan(); break;
     case 'go':
       S.view = el.getAttribute('data-view');
       if (S.view === 'review') S.rev.sel = null;
@@ -1643,6 +1996,13 @@ function onChange(e) {
   var k = el.getAttribute('data-model'), v = el.value;
 
   if (k === 'login.trade') { S.loginTrade = v; paint(); return; }
+  if (k.indexOf('plan.') === 0) {
+    if (!S.modal) return;
+    if (k === 'plan.cat') S.modal.cat = v;
+    if (k === 'plan.cycleDays') S.modal.cycleDays = v;
+    if (k === 'plan.workerId') S.modal.workerId = v;
+    return;
+  }
   if (k.indexOf('transfer.') === 0) {
     if (!S.modal) return;
     if (k === 'transfer.worker') S.modal.workerId = v;
@@ -1673,6 +2033,8 @@ function onInput(e) {
   var k = el.getAttribute('data-model'), v = el.value;
 
   if (k === 'login.id') { S.loginId = v; return; }
+  if (k === 'plan.title') { if (S.modal) S.modal.title = v; return; }
+  if (k === 'plan.loc') { if (S.modal) S.modal.loc = v; return; }
   if (k === 'rep.loc') { S.rep.loc = v; return; }
   if (k === 'rep.desc') { S.rep.desc = v; return; }
   if (k === 'rep.title') { if (S.rep.result) S.rep.result.title = v; return; }
