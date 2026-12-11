@@ -128,6 +128,160 @@ function handlerOf(id) {
 }
 
 /* -------------------------------------------------------------------------
+ *  一·五、身份与鉴权
+ *  ---------------------------------------------------------------------------
+ *  为什么必须有这一层：工单里存着「谁报的」，如果接口不校验身份，
+ *  任何人拿到 URL 就能把全部工单连同提交人一起拉走，匿名提交等于摆设。
+ *
+ *  设计（够用且不引入依赖）：
+ *  - 账号存在 db.json 的 users 里，密码用 scrypt + 随机盐哈希，绝不存明文
+ *  - 登录成功签发 HMAC 签名令牌（无状态，服务端不存 session），默认 12 小时有效
+ *  - 每个请求的身份只认令牌，不认请求体/URL 里自称的 user 和 role
+ *  - 角色：student 学生 / teacher 教师 / staff 校工 / dept 部门处理人 / admin 后勤审核
+ * ---------------------------------------------------------------------- */
+const AUTH_TTL = Number(process.env.AUTH_TTL_HOURS || 12) * 3600 * 1000;
+const SECRET_FILE = path.join(DATA_DIR, '.secret');
+let AUTH_SECRET = process.env.AUTH_SECRET || '';
+
+function loadAuthSecret() {
+  if (AUTH_SECRET) return;
+  try {
+    if (fs.existsSync(SECRET_FILE)) AUTH_SECRET = fs.readFileSync(SECRET_FILE, 'utf8').trim();
+  } catch (e) { /* 读不到就重建 */ }
+  if (!AUTH_SECRET) {
+    AUTH_SECRET = crypto.randomBytes(32).toString('hex');
+    try {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+      fs.writeFileSync(SECRET_FILE, AUTH_SECRET, 'utf8');
+      console.log('[鉴权] 首次启动，已生成签名密钥 data/.secret（换掉它会让所有登录失效）');
+    } catch (e) { console.error('[鉴权] 密钥写入失败，本次运行使用临时密钥：' + e.message); }
+  }
+}
+
+/* scrypt 哈希：同样的密码每次盐不同，库里看不到明文 */
+function hashPass(pass, salt) {
+  return crypto.scryptSync(String(pass), String(salt), 32).toString('hex');
+}
+function makePass(pass) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  return { salt: salt, hash: hashPass(pass, salt) };
+}
+function checkPass(user, pass) {
+  if (!user || !user.salt || !user.hash) return false;
+  const h = hashPass(pass, user.salt);
+  const a = Buffer.from(h, 'hex'), b = Buffer.from(user.hash, 'hex');
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+/* 令牌 = base64url(载荷).HMAC 签名，载荷里只有 id/role/过期时间 */
+function signToken(user) {
+  const payload = Buffer.from(JSON.stringify({
+    id: user.id, role: user.role, exp: now() + AUTH_TTL
+  })).toString('base64url');
+  const sig = crypto.createHmac('sha256', AUTH_SECRET).update(payload).digest('base64url');
+  return payload + '.' + sig;
+}
+function verifyToken(tok) {
+  const parts = String(tok || '').split('.');
+  if (parts.length !== 2) return null;
+  const expect = crypto.createHmac('sha256', AUTH_SECRET).update(parts[0]).digest('base64url');
+  const a = Buffer.from(expect), b = Buffer.from(parts[1]);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  let p;
+  try { p = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8')); } catch (e) { return null; }
+  if (!p || !p.id || !p.exp || p.exp < now()) return null;
+  return p;
+}
+function readToken(req) {
+  const h = req.headers['authorization'] || req.headers['Authorization'] || '';
+  const m = String(h).match(/^Bearer\s+(.+)$/i);
+  return m ? m[1].trim() : '';
+}
+
+/* 账号对外视图：永远不带 salt / hash */
+function userView(u) {
+  if (!u) return null;
+  return {
+    id: u.id, name: u.name, role: u.role,
+    dept: u.dept || null, trade: u.trade || null, title: u.title || null
+  };
+}
+
+/* 首次启动建号：校工、后勤审核、各部门处理人用固定演示密码；
+   学生/教师没有真实学号库，首次登录时用自己设的密码自动建号 */
+function seedUsers() {
+  const staffPass = process.env.DEMO_STAFF_PASSWORD || '123456';
+  const adminPass = process.env.DEMO_ADMIN_PASSWORD || 'admin123';
+  let added = 0;
+
+  STAFF.forEach(function (w) {
+    if (DB.users.some(u => u.id === w.id)) return;
+    const p = makePass(w.admin ? adminPass : staffPass);
+    DB.users.push({
+      id: w.id, name: w.name,
+      role: w.admin ? 'admin' : 'staff',
+      trade: w.admin ? null : w.trade,
+      salt: p.salt, hash: p.hash, created: now()
+    });
+    added++;
+  });
+
+  DEPT_STAFF.forEach(function (d) {
+    if (DB.users.some(u => u.id === d.id)) return;
+    const p = makePass(staffPass);
+    DB.users.push({
+      id: d.id, name: d.name, role: 'dept',
+      dept: d.dept, title: d.title,
+      salt: p.salt, hash: p.hash, created: now()
+    });
+    added++;
+  });
+
+  if (added) console.log('[鉴权] 已初始化 ' + added + ' 个内置账号（校工/部门处理人）');
+}
+
+/* 登录失败次数限制：同一 IP 10 分钟内最多错 10 次 */
+const LOGIN_FAIL = new Map();
+function loginBlocked(ip) {
+  const r = LOGIN_FAIL.get(ip);
+  if (!r) return false;
+  if (now() - r.t > 10 * 60 * 1000) { LOGIN_FAIL.delete(ip); return false; }
+  return r.n >= 10;
+}
+function loginFailed(ip) {
+  const r = LOGIN_FAIL.get(ip) || { n: 0, t: now() };
+  if (now() - r.t > 10 * 60 * 1000) { r.n = 0; r.t = now(); }
+  r.n++;
+  LOGIN_FAIL.set(ip, r);
+}
+
+/* ---------------- 权限判定 ---------------- */
+function isAdmin(me) { return !!me && me.role === 'admin'; }
+
+/* 一条反馈谁能看：本人 / 被指派的校工 / 归属部门的处理人 / 后勤审核 */
+function canSeeTicket(me, t) {
+  if (!me) return false;
+  if (me.role === 'admin') return true;
+  if (t.reporter === me.id) return true;
+  if (t.workerId && t.workerId === me.id) return true;
+  if (me.role === 'dept' && me.dept && t.dept === me.dept) return true;
+  return false;
+}
+/* 能不能改状态：审核动作只给后勤，维修动作只给被派的人 */
+function canOperate(me, t) {
+  if (!me) return false;
+  if (me.role === 'admin') return true;
+  return !!t.workerId && t.workerId === me.id;
+}
+/* 能不能答复：只有这条反馈归属部门的处理人，或后勤审核 */
+function canReply(me, t) {
+  if (!me) return false;
+  if (me.role === 'admin') return true;
+  if (me.role === 'dept' && me.dept && t.dept === me.dept) return true;
+  return t.handlerId === me.id;
+}
+
+/* -------------------------------------------------------------------------
  *  一、系统提示词 —— "内置 AI" 的核心资产
  *  类别字典 + 安全规则 + 输出格式，一次约束给模型
  * ---------------------------------------------------------------------- */
@@ -181,7 +335,7 @@ type 为 canteen 或 suggestion 时，category 固定填 "other"，priority 一�
  *  二、数据持久化（JSON 文件，够用且零依赖）
  * ---------------------------------------------------------------------- */
 let DB = {
-  tickets: [], plans: [], notices: [],
+  tickets: [], plans: [], notices: [], users: [],
   seq: 20261000, seqPlan: 1000, seqNotice: 0, logs: []
 };
 
@@ -195,6 +349,7 @@ function loadDB() {
     if (!Array.isArray(DB.tickets)) DB.tickets = [];
     if (!Array.isArray(DB.plans)) DB.plans = [];
     if (!Array.isArray(DB.notices)) DB.notices = [];
+    if (!Array.isArray(DB.users)) DB.users = [];
     if (!DB.seq) DB.seq = 20261000;
     if (!DB.seqPlan) DB.seqPlan = 1000;
     if (!DB.seqNotice) DB.seqNotice = 0;
@@ -202,6 +357,8 @@ function loadDB() {
   } catch (e) {
     console.error('[数据] 读取失败，将以空库启动：' + e.message);
   }
+  loadAuthSecret();
+  seedUsers();
   seedIfEmpty();
   seedPlansIfEmpty();
 }
@@ -512,8 +669,24 @@ async function callModel(imageDataUrl, loc, desc) {
 
   const content = json.choices && json.choices[0] && json.choices[0].message
     ? json.choices[0].message.content : '';
-  const result = normalize(parseLooseJSON(content));
+  const finish = json.choices && json.choices[0] ? json.choices[0].finish_reason : '';
+
+  /* 模型被限流时可能返回 200 但 content 为空、或输出被截断成不完整 JSON。
+     这种情况不能当成「识别结果为空」直接用——那样会得到一条 conf=0 的待归类工单，
+     看起来像系统坏了。直接抛错，让上层回退到规则识别。 */
+  const parsed = parseLooseJSON(content);
+  if (!String(content || '').trim() || parsed._parse_error) {
+    const e = new Error(String(content || '').trim()
+      ? '模型输出不是合法 JSON（finish_reason=' + (finish || '未知') + '）'
+      : '模型返回内容为空（可能被限流，finish_reason=' + (finish || '未知') + '）');
+    e.status = 0;
+    e.fatal = true;
+    throw e;
+  }
+
+  const result = normalize(parsed);
   const out = { result, usage: json.usage || null, cached: false, raw_content: String(content).slice(0, 1200) };
+  /* 只缓存有效结果：空结果一旦进缓存，后面同样的请求会一直拿到空工单 */
   cache.set(cacheKey, out);
   if (cache.size > 200) cache.delete(cache.keys().next().value);
   return out;
@@ -794,7 +967,7 @@ function applyTypeHint(res, hint) {
 }
 
 /* 公开墙的单条视图：只暴露可以公开的字段 */
-function feedView(t) {
+function feedView(t, me) {
   const meta = TYPES[t.type] || TYPES.repair;
   return {
     id: t.id, type: t.type, type_label: meta.name,
@@ -805,6 +978,8 @@ function feedView(t) {
     anonymous: !!t.anonymous,
     reporter: t.anonymous ? '匿名同学' : (t.reporterRole === 'teacher' ? '教师' : '同学'),
     supports: (t.supports || []).length,
+    supported: !!(me && (t.supports || []).indexOf(me.id) >= 0),
+    mine: !!(me && t.reporter === me.id),
     replies: (t.replies || []).map(r => ({ t: r.t, by: r.by, name: r.name, text: r.text })),
     image: t.image,
     aiTags: t.aiTags || []
@@ -817,6 +992,72 @@ function feedView(t) {
 async function handleRequest(req, res) {
   const url = new URL(req.url, 'http://localhost');
   const p = decodeURIComponent(url.pathname);
+
+  /* ---- 身份解析：只认令牌，不认请求体/URL 里自称的 user 与 role ---- */
+  const token = readToken(req);
+  const claims = token ? verifyToken(token) : null;
+  const me = claims ? DB.users.find(u => u.id === claims.id) : null;
+  req.me = me || null;
+
+  /* ---- 登录：签发票据 ---- */
+  if (p === '/api/login' && req.method === 'POST') {
+    const ip = (req.socket && req.socket.remoteAddress) || 'unknown';
+    if (loginBlocked(ip)) {
+      return send(res, 429, { ok: false, error: '密码错误次数过多，请 10 分钟后再试' });
+    }
+    let b;
+    try { b = JSON.parse((await readBody(req)) || '{}'); } catch (e) {
+      return send(res, 400, { ok: false, error: '参数错误' });
+    }
+    const idRaw = String(b.id || '').trim().slice(0, 40);
+    const pass = String(b.password || '');
+    const wantRole = String(b.role || '').trim();
+    if (!idRaw) return send(res, 400, { ok: false, error: '请输入学号或工号' });
+    if (pass.length < 6) return send(res, 400, { ok: false, error: '密码至少 6 位' });
+
+    let user = DB.users.find(u => u.id.toUpperCase() === idRaw.toUpperCase());
+
+    if (!user) {
+      /* 没有真实学号库：学生 / 教师首次登录即建号，密码由本人设定。
+         校工、部门处理人、后勤审核必须用内置账号，不允许自助注册（否则等于角色提权）。 */
+      if (wantRole !== 'student' && wantRole !== 'teacher') {
+        loginFailed(ip);
+        return send(res, 401, { ok: false, error: '账号不存在。校工 / 部门 / 后勤账号由管理员统一分配' });
+      }
+      const pw = makePass(pass);
+      user = {
+        id: idRaw, name: idRaw, role: wantRole,
+        salt: pw.salt, hash: pw.hash, created: now()
+      };
+      DB.users.push(user);
+      saveDB();
+      console.log('[鉴权] 新建账号 ' + user.id + '（' + (wantRole === 'teacher' ? '教师' : '学生') + '）');
+    } else if (!checkPass(user, pass)) {
+      loginFailed(ip);
+      return send(res, 401, { ok: false, error: '密码不正确' });
+    }
+
+    LOGIN_FAIL.delete(ip);
+    user.lastLogin = now();
+    saveDB();
+    return send(res, 200, {
+      ok: true,
+      token: signToken(user),
+      expires_in: Math.floor(AUTH_TTL / 1000),
+      user: userView(user)
+    });
+  }
+
+  if (p === '/api/logout') return send(res, 200, { ok: true });
+
+  /* ---- 未登录一律拒绝（公开接口除外） ---- */
+  const PUBLIC_API = ['/api/health', '/api/meta', '/api/feed'];
+  if (p.indexOf('/api/') === 0 && PUBLIC_API.indexOf(p) < 0 && !me) {
+    return send(res, 401, {
+      ok: false, code: 'UNAUTHORIZED',
+      error: '请先登录（登录状态已过期的话，重新登录一次即可）'
+    });
+  }
 
   /* ---- 健康检查 / 站点配置 ---- */
   if (p === '/api/health') {
@@ -831,16 +1072,22 @@ async function handleRequest(req, res) {
     });
   }
 
+  /* ---- 当前登录身份（前端刷新页面时校验令牌是否还有效） ---- */
+  if (p === '/api/me') {
+    return send(res, 200, { ok: true, user: userView(me), expires_in: Math.floor(AUTH_TTL / 1000) });
+  }
+
   /* ---- 校工、反馈类型与分类字典（前端初始化用） ---- */
   if (p === '/api/meta') {
-    return send(res, 200, {
-      ok: true,
+    /* 分类和类型字典是界面骨架，未登录也要能拿到；
+       校工名单只给已登录的人，避免外面把学校人员结构爬走 */
+    const base = { ok: true, cats: CATS, types: TYPES };
+    if (!me) return send(res, 200, base);
+    return send(res, 200, Object.assign(base, {
       staff: STAFF,
       depts: DEPT_STAFF,
-      handlers: ALL_HANDLERS,
-      cats: CATS,
-      types: TYPES
-    });
+      handlers: ALL_HANDLERS
+    }));
   }
 
   /* ---- 维保计划（定期维修） ---- */
@@ -853,8 +1100,12 @@ async function handleRequest(req, res) {
 
   if (p === '/api/plans' && req.method === 'GET') {
     const worker = url.searchParams.get('worker');
-    let list = DB.plans.slice();
-    if (worker) list = list.filter(x => x.workerId === worker);
+    /* 校工只看自己名下的计划；后勤看全部；学生/教师/部门处理人不需要维保计划 */
+    let list;
+    if (isAdmin(me)) list = DB.plans.slice();
+    else if (me.role === 'staff') list = DB.plans.filter(x => x.workerId === me.id);
+    else list = [];
+    if (worker && isAdmin(me)) list = list.filter(x => x.workerId === worker);
     list = list.map(planView).sort((a, b) => a.nextDueAt - b.nextDueAt);
     const sum = { overdue: 0, soon: 0, ok: 0, off: 0, total: list.length };
     list.forEach(x => { sum[x.status] = (sum[x.status] || 0) + 1; });
@@ -862,6 +1113,7 @@ async function handleRequest(req, res) {
   }
 
   if (p === '/api/plans' && req.method === 'POST') {
+    if (!isAdmin(me)) return send(res, 403, { ok: false, error: '只有后勤审核可以新建维保计划' });
     try {
       const b = JSON.parse((await readBody(req)) || '{}');
       const title = String(b.title || '').trim();
@@ -869,7 +1121,7 @@ async function handleRequest(req, res) {
       const cat = CATS[b.cat] ? b.cat : 'water';
       const cycle = Math.max(1, Math.min(3650, Number(b.cycleDays) || 30));
       const w = STAFF.find(x => x.id === b.workerId) || pickWorker(cat);
-      const actor = String(b.actor || '后勤').slice(0, 40);
+      const actor = me.name || me.id;
       const plan = {
         id: newPlanId(),
         title: title.slice(0, 60),
@@ -902,8 +1154,17 @@ async function handleRequest(req, res) {
     if (!plan) return send(res, 404, { ok: false, error: '维保计划不存在' });
     let b;
     try { b = JSON.parse((await readBody(req)) || '{}'); } catch (e) { return send(res, 400, { ok: false, error: '参数错误' }); }
-    const actor = String(b.actor || '后勤').slice(0, 40);
+    const actor = me.name || me.id;
     const act = b.action;
+
+    /* 完成巡检：负责人本人或后勤；改计划 / 启停 / 删除：只有后勤 */
+    if (act === 'done') {
+      if (!isAdmin(me) && plan.workerId !== me.id) {
+        return send(res, 403, { ok: false, error: '只有该计划的负责人可以完成巡检' });
+      }
+    } else if (!isAdmin(me)) {
+      return send(res, 403, { ok: false, error: '只有后勤审核可以修改维保计划' });
+    }
 
     /* 完成本次巡检：下次到期自动顺延一个周期 */
     if (act === 'done') {
@@ -983,7 +1244,8 @@ async function handleRequest(req, res) {
 
   /* ---- 站内通知：派单 / 转派 / 巡检任务 / 即将到期 ---- */
   if (p === '/api/notices' && req.method === 'GET') {
-    const user = String(url.searchParams.get('user') || '');
+    /* 只读自己的通知：user 参数不再采信，身份来自令牌 */
+    const user = me.id;
     const list = DB.notices.filter(n => n.to === user).slice(0, 40);
     const unread = DB.notices.filter(n => n.to === user && !n.read).length;
     return send(res, 200, { ok: true, notices: list, unread: unread });
@@ -991,7 +1253,7 @@ async function handleRequest(req, res) {
   if (p === '/api/notices/read' && req.method === 'POST') {
     let b;
     try { b = JSON.parse((await readBody(req)) || '{}'); } catch (e) { b = {}; }
-    const user = String(b.user || '');
+    const user = me.id;
     let n = 0;
     DB.notices.forEach(function (x) {
       if (x.to !== user || x.read) return;
@@ -1089,8 +1351,9 @@ async function handleRequest(req, res) {
         locRaw: String(b.location || '').slice(0, 80),
         rawDesc: String(b.desc || '').slice(0, 500) || '（无文字描述）',
         std: String(r.description || r.title || '').slice(0, 400),
-        reporter: String(b.user || '匿名用户').slice(0, 40),
-        reporterRole: b.role === 'teacher' ? 'teacher' : 'student',
+        /* 提交人只来自令牌：请求体里写什么都不作数 */
+        reporter: me.id,
+        reporterRole: me.role === 'teacher' ? 'teacher' : (me.role === 'student' ? 'student' : 'staff'),
         anonymous,
         visibility,
         image: imgPath,
@@ -1103,8 +1366,8 @@ async function handleRequest(req, res) {
         replies: [],
         supports: [],
         trace: [],
-        log: [{ t: now(), k: '提交', d: (b.role === 'teacher' ? '教师 ' : '学生 ') +
-          (anonymous ? '匿名' : String(b.user || '')) + ' 提交' + TYPES[type].name }],
+        log: [{ t: now(), k: '提交', d: (me.role === 'teacher' ? '教师 ' : '学生 ') +
+          (anonymous ? '匿名' : me.id) + ' 提交' + TYPES[type].name }],
         finishNote: '',
         created: now()
       };
@@ -1135,22 +1398,19 @@ async function handleRequest(req, res) {
     }
   }
 
-  /* ---- 反馈列表 ---- */
+  /* ---- 反馈列表：先按身份裁掉无权看的，再按条件筛 ---- */
   if (p === '/api/tickets' && req.method === 'GET') {
     const status = url.searchParams.get('status');
     const worker = url.searchParams.get('worker');
     const type = url.searchParams.get('type');
     const dept = url.searchParams.get('dept');
-    const viewer = url.searchParams.get('viewer') || url.searchParams.get('user') || '';
-    let list = DB.tickets.slice();
+    let list = DB.tickets.filter(t => canSeeTicket(me, t));
     if (status) list = list.filter(t => status.split(',').indexOf(t.status) >= 0);
     if (worker) list = list.filter(t => t.workerId === worker || t.handlerId === worker);
     if (type) list = list.filter(t => t.type === type);
     if (dept) list = list.filter(t => t.dept === dept);
-    const user = url.searchParams.get('user');
-    if (user) list = list.filter(t => t.reporter === user);
     list.sort((a, b) => b.created - a.created);
-    return send(res, 200, { ok: true, tickets: list.map(t => maskTicket(t, viewer)) });
+    return send(res, 200, { ok: true, tickets: list.map(t => maskTicket(t, me.id)) });
   }
 
   /* ---- 公开反馈墙：只返回公开的反馈，全部脱敏 ---- */
@@ -1166,7 +1426,7 @@ async function handleRequest(req, res) {
     TYPE_SET.forEach(k => { summary[k] = DB.tickets.filter(t => t.type === k && t.visibility !== 'private').length; });
     return send(res, 200, {
       ok: true, types: TYPES, summary,
-      items: list.slice(0, 100).map(feedView)
+      items: list.slice(0, 100).map(t => feedView(t, me))
     });
   }
 
@@ -1176,8 +1436,9 @@ async function handleRequest(req, res) {
     const t = DB.tickets.find(x => x.id === msup[1]);
     if (!t) return send(res, 404, { ok: false, error: '反馈不存在' });
     let b; try { b = JSON.parse((await readBody(req)) || '{}'); } catch (e) { b = {}; }
-    const u = String(b.user || '').slice(0, 40);
-    if (!u) return send(res, 400, { ok: false, error: '请先登录再附议' });
+    /* 附议人身份来自令牌，不能自称 */
+    const u = me.id;
+    if (t.visibility === 'private') return send(res, 400, { ok: false, error: '这条反馈仅提交人可见，不能附议' });
     if (t.reporter === u) return send(res, 400, { ok: false, error: '这是你自己提交的反馈' });
     t.supports = t.supports || [];
     const i = t.supports.indexOf(u);
@@ -1194,12 +1455,15 @@ async function handleRequest(req, res) {
     if ((t.mode || TYPES[t.type] && TYPES[t.type].mode) === 'dispatch') {
       return send(res, 400, { ok: false, error: '这条走派工流程，请用状态流转接口' });
     }
+    if (!canReply(me, t)) {
+      return send(res, 403, { ok: false, error: '只有归属部门（' + (t.dept || '校方') + '）的处理人可以答复' });
+    }
     let b; try { b = JSON.parse((await readBody(req)) || '{}'); } catch (e) {
       return send(res, 400, { ok: false, error: '参数错误' });
     }
     const text = String(b.text || '').trim().slice(0, 1000);
     if (!text) return send(res, 400, { ok: false, error: '答复内容不能为空' });
-    const actor = String(b.actor || '').slice(0, 40) || '校方';
+    const actor = me.name || me.id;
     t.replies = t.replies || [];
     t.replies.push({ t: now(), by: t.dept || '校方', name: actor, text });
     const close = b.close === true;
@@ -1221,7 +1485,16 @@ async function handleRequest(req, res) {
     let b;
     try { b = JSON.parse((await readBody(req)) || '{}'); } catch (e) { return send(res, 400, { ok:false, error:'参数错误' }); }
     const action = b.action;
-    const actor = String(b.actor || '').slice(0, 40) || '未署名';
+    const actor = me.name || me.id;
+
+    /* 操作权限：审核类只给后勤；维修状态只给被指派的校工 */
+    if (action === 'review' || action === 'reject' || action === 'reassign') {
+      if (!isAdmin(me)) return send(res, 403, { ok: false, error: '只有后勤审核可以执行这个操作' });
+    } else if (action === 'status') {
+      if (!canOperate(me, t)) return send(res, 403, { ok: false, error: '只有被指派到这条工单的校工可以更新状态' });
+    } else {
+      return send(res, 400, { ok: false, error: '未知操作' });
+    }
 
     if (action === 'review') {
       /* 后勤审核：改类别/优先级/描述，确认或直接派单 */

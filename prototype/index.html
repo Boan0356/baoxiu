@@ -172,6 +172,46 @@ textarea.input{resize:vertical;line-height:1.6}
 
 /* ---------------- 报修页 ---------------- */
 .report-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:16px;align-items:start}
+
+/* ---------------- 反馈类型选择 ---------------- */
+.type-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.type-card{display:flex;flex-direction:column;gap:5px;padding:14px 13px;border-radius:12px;
+  border:1px solid var(--line);background:var(--panel);text-align:left;transition:.16s;cursor:pointer}
+.type-card:hover{border-color:#94a3b8;box-shadow:var(--shadow-sm);transform:translateY(-1px)}
+.type-card.on{border-color:var(--brand);background:var(--brand-soft);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+.type-card .ti{width:30px;height:30px;border-radius:9px;background:#f1f5f9;display:flex;
+  align-items:center;justify-content:center;margin-bottom:3px}
+.type-card.on .ti{background:#dbeafe}
+.type-card b{font-size:13.5px}
+.type-card small{font-size:11px;color:var(--ink3);line-height:1.5}
+.type-card .tm{margin-top:5px;font-size:10.5px;font-weight:700;color:var(--ink3);letter-spacing:.02em}
+.type-card.on .tm{color:var(--brand)}
+@media (max-width:820px){ .type-grid{grid-template-columns:repeat(2,minmax(0,1fr))} }
+
+/* 匿名 / 可见范围 */
+.opt-row{display:flex;gap:8px;flex-wrap:wrap}
+.opt{display:flex;align-items:center;gap:7px;padding:9px 11px;border-radius:10px;
+  border:1px solid var(--line);background:var(--panel2);font-size:12.5px;cursor:pointer;transition:.15s}
+.opt:hover{border-color:#94a3b8}
+.opt.on{border-color:var(--brand);background:var(--brand-soft);color:var(--brand);font-weight:600}
+.opt small{display:block;font-size:10.5px;color:var(--ink3);font-weight:400}
+.opt.on small{color:var(--brand)}
+
+/* 公开墙 */
+.feed-item{padding:14px 0;border-bottom:1px dashed var(--line)}
+.feed-item:last-child{border-bottom:0}
+.feed-top{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:6px}
+.feed-item h4{margin:0 0 5px;font-size:14px;line-height:1.5}
+.feed-item p{margin:0;font-size:12.5px;color:var(--ink2);line-height:1.7}
+.feed-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:11.5px;color:var(--ink3)}
+.feed-reply{margin-top:9px;padding:9px 11px;border-radius:9px;background:var(--brand-soft);
+  border-left:3px solid var(--brand);font-size:12.5px;line-height:1.7}
+.feed-reply b{color:var(--brand)}
+.sup-btn{padding:4px 10px;border-radius:20px;border:1px solid var(--line);background:var(--panel);
+  font-size:11.5px;color:var(--ink2);cursor:pointer}
+.sup-btn:hover{border-color:var(--brand);color:var(--brand)}
+.sup-btn.on{background:var(--brand-soft);border-color:var(--brand);color:var(--brand);font-weight:600}
+
 .drop{border:1.5px dashed var(--line2);border-radius:12px;background:var(--panel2);
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;
   padding:26px 16px;text-align:center;transition:.18s;cursor:pointer}
@@ -345,10 +385,26 @@ textarea.input{resize:vertical;line-height:1.6}
 
 var SESSION_KEY = 'campusrepair.session';
 
+/* 登录状态：令牌 + 用户信息。令牌是唯一的身份凭据，用户信息只用来渲染界面 */
+function authToken() {
+  try {
+    var s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+    return (s && s.token) || '';
+  } catch (e) { return ''; }
+}
+function saveSession(token, user) {
+  try { localStorage.setItem(SESSION_KEY, JSON.stringify({ token: token, user: user })); } catch (e) {}
+}
+function clearSession() {
+  S.user = null;
+  try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+}
+
 var S = {
   health: null,
   staff: [],
   cats: {},
+  types: {},
   user: null,
   view: '',
   tickets: [],
@@ -358,8 +414,12 @@ var S = {
   unread: 0,
   noticeOpen: false,
   loading: true,
+  loginRole: 'student', loginId: '', loginPass: '', loginTrade: '', loginBusy: false,
   rev: { sel: null, cat: '', pri: '', title: '', std: '', workerId: '', busy: false },
-  rep: { img: null, size: '', loc: '', desc: '', busy: false, step: 0, result: null, submitting: false, merged: null },
+  rep: { type: '', img: null, size: '', loc: '', desc: '', anon: false, vis: 'public',
+         busy: false, step: 0, result: null, submitting: false, merged: null },
+  feed: { type: '', only: '', items: [], loading: false, busyId: null },
+  dept: { sel: null, text: '', busy: false },
   wk: { tab: 'active' },
   all: { status: '', cat: '', q: '' },
   modal: null,
@@ -373,21 +433,25 @@ var PRI = {
   tbd:    { label: '待判定', cls: 'tbd' }
 };
 var STN = {
-  pending:   { label: '待审核', color: '#d97706' },
-  assigned:  { label: '已派单', color: '#1d4ed8' },
-  accepted:  { label: '已接单', color: '#0891b2' },
-  repairing: { label: '维修中', color: '#7c3aed' },
-  verifying: { label: '待验收', color: '#ea580c' },
-  done:      { label: '已完成', color: '#16a34a' },
-  returned:  { label: '已退回', color: '#dc2626' },
-  rejected:  { label: '已驳回', color: '#64748b' },
-  merged:    { label: '已合并', color: '#94a3b8' }
+  pending:    { label: '待审核', color: '#d97706' },
+  assigned:   { label: '已派单', color: '#1d4ed8' },
+  accepted:   { label: '已接单', color: '#0891b2' },
+  repairing:  { label: '维修中', color: '#7c3aed' },
+  verifying:  { label: '待验收', color: '#ea580c' },
+  done:       { label: '已完成', color: '#16a34a' },
+  returned:   { label: '已退回', color: '#dc2626' },
+  rejected:   { label: '已驳回', color: '#64748b' },
+  merged:     { label: '已合并', color: '#94a3b8' },
+  processing: { label: '处理中', color: '#0891b2' },
+  replied:    { label: '已答复', color: '#16a34a' },
+  closed:     { label: '已关闭', color: '#64748b' }
 };
 var ROLES = {
-  student: { label: '学生', desc: '拍照报修 · 查进度', demo: '2023010245' },
-  teacher: { label: '教师', desc: '拍照报修 · 查进度', demo: '20240115' },
+  student: { label: '学生', desc: '反馈问题 · 查进度', demo: '2023010245' },
+  teacher: { label: '教师', desc: '反馈问题 · 查进度', demo: '20240115' },
   staff:   { label: '校工', desc: '接单维修 · 转派', demo: 'S01' },
-  admin:   { label: '后勤审核', desc: '核对 AI · 派单', demo: 'ADM1' }
+  dept:    { label: '部门处理人', desc: '食堂 / 保卫 / 校办答复', demo: 'C01' },
+  admin:   { label: '后勤审核', desc: '核对 · 派单 · 答复', demo: 'ADM' }
 };
 var PRIORITY_ORDER = ['urgent', 'high', 'normal', 'tbd'];
 
@@ -472,6 +536,9 @@ function setNet(ok) {
 function api(path, body, method, timeoutMs) {
   var opt = { method: method || (body ? 'POST' : 'GET'), headers: { 'Content-Type': 'application/json' } };
   if (body) opt.body = JSON.stringify(body);
+  /* 身份靠令牌：服务端只认这个头，不认请求体里自称的学号 */
+  var tk = authToken();
+  if (tk) opt.headers['Authorization'] = 'Bearer ' + tk;
 
   /* 识别要等模型，给 75 秒；其他接口 15 秒。超时必须有，否则界面会一直转圈 */
   var limit = timeoutMs || (path === '/api/recognize' ? 75000 : 15000);
@@ -489,6 +556,14 @@ function api(path, body, method, timeoutMs) {
     return r.json().catch(function () {
       return { ok: false, error: '服务返回了非 JSON 内容（HTTP ' + r.status + '），可能是进程崩了，请重启 node server.js' };
     }).then(function (j) {
+      if (r.status === 401) {
+        /* 令牌过期或无效：清掉本地身份，回到登录页 */
+        var lost = new Error(j.error || '登录已过期，请重新登录');
+        lost.expired = true;
+        clearSession();
+        paint();
+        throw lost;
+      }
       if (!r.ok || j.ok === false) {
         var e = new Error(j.error || ('请求失败（HTTP ' + r.status + '）'));
         e.payload = j; e.status = r.status;
@@ -518,9 +593,17 @@ function api(path, body, method, timeoutMs) {
 function loadTickets() {
   return api('/api/tickets').then(function (j) { S.tickets = j.tickets || []; });
 }
+/* 登录后再取一次字典：校工名单只对已登录用户开放 */
+function loadMeta() {
+  return api('/api/meta').then(function (j) {
+    if (j.staff) S.staff = j.staff;
+    if (j.cats) S.cats = j.cats;
+    if (j.types) S.types = j.types;
+  }).catch(function () {});
+}
 function loadNotices() {
   if (!S.user) return Promise.resolve();
-  return api('/api/notices?user=' + encodeURIComponent(S.user.id)).then(function (j) {
+  return api('/api/notices').then(function (j) {
     S.notices = j.notices || [];
     S.unread = j.unread || 0;
   });
@@ -541,7 +624,11 @@ function startNoticePoll() {
   }, 20000);
 }
 function pendingList() {
-  return S.tickets.filter(function (t) { return t.status === 'pending'; });
+  /* 审核池只管派工线；答复线直接进部门答复台 */
+  return S.tickets.filter(function (t) {
+    if (t.status !== 'pending') return false;
+    return (t.mode || (S.types[t.type] && S.types[t.type].mode)) !== 'reply';
+  });
 }
 function myTickets() {
   if (!S.user) return [];
@@ -571,20 +658,26 @@ function viewLogin() {
   return '<div class="login-wrap"><div class="login-card">' +
     '<div class="login-top">' +
       '<div class="login-logo">' + icon('wrench', '#fff', 22) + '</div>' +
-      '<h1>校园报修</h1>' +
-      '<p>学生与教师拍照报修，AI 辅助分类，后勤确认派单，校工接单维修。</p>' +
+      '<h1>校园问题反馈</h1>' +
+      '<p>设施报修、安全隐患、食堂餐饮、意见建议，一个入口提交，校方统一受理答复。</p>' +
     '</div>' +
     '<div class="login-body">' +
       '<p class="sec">选择身份</p>' +
       '<div class="role-grid">' + roles + '</div>' +
       '<div class="field" style="margin-top:14px"><label>学号 / 工号 <span class="req">*</span></label>' +
         '<input class="input" id="loginId" data-model="login.id" placeholder="输入学号或工号，例如 ' + ROLES[role].demo + '" ' +
-        'value="' + esc(S.loginId || '') + '" autocomplete="off"></div>' +
+        'value="' + esc(S.loginId || '') + '" autocomplete="username"></div>' +
+      '<div class="field"><label>密码 <span class="req">*</span></label>' +
+        '<input class="input" id="loginPass" type="password" data-model="login.pass" placeholder="至少 6 位" ' +
+        'value="' + esc(S.loginPass || '') + '" autocomplete="current-password"></div>' +
       extra +
-      '<button class="btn pri full" data-act="login" style="margin-top:6px">进入系统</button>' +
+      '<button class="btn pri full" data-act="login" style="margin-top:6px"' +
+        (S.loginBusy ? ' disabled' : '') + '>' + (S.loginBusy ? '正在登录…' : '登录') + '</button>' +
       '<div class="login-foot">' +
-        '演示环境没有真实学号库，任意 4 位以上数字或字母都能进入，系统按输入内容自动建账号。<br>' +
-        '校工示例：S01 李建国（水工）、S03 陈志远（电教）；后勤审核示例：ADM1。<br>' +
+        '<b>学生 / 教师</b>：首次登录即建号，密码自己设定（至少 6 位），以后用同一密码登录。<br>' +
+        '<b>校工</b>：S01 李建国、S03 陈志远… 密码 123456<br>' +
+        '<b>部门处理人</b>：C01 食堂、G01 保卫处、O01 校办，密码 123456<br>' +
+        '<b>后勤审核</b>：ADM，密码 admin123<br>' +
         '识别模式：' + (health.mode === 'live'
           ? '<b style="color:#16a34a">真实模型</b> · ' + esc(health.model || '')
           : '<b style="color:#d97706">规则演示</b>（未配置 AI_API_KEY）') +
@@ -603,43 +696,48 @@ function tradeOptions() {
 }
 
 function doLogin() {
+  if (S.loginBusy) return;
   var role = S.loginRole || 'student';
   var id = String(S.loginId || '').trim();
+  var pass = String(S.loginPass || '');
   if (!id) { toast('请输入学号或工号', 'err'); return; }
   if (id.length < 2) { toast('学号或工号太短了', 'err'); return; }
+  if (pass.length < 6) { toast('密码至少 6 位', 'err'); return; }
 
-  var user = { role: role, id: id, name: id, trade: '' };
-  if (role === 'staff') {
-    var w = staffById(id.toUpperCase());
-    if (w && !w.admin) { user.id = w.id; user.name = w.name; user.trade = w.trade; }
-    else if (S.loginTrade) { user.trade = S.loginTrade; user.name = id + '（' + S.loginTrade + '）'; }
-    else { toast('工号不在花名册里，请先选择工种', 'err'); return; }
-  }
-  if (role === 'admin') {
-    var a = staffById(id.toUpperCase());
-    if (a && a.admin) { user.id = a.id; user.name = a.name; }
-    else { user.name = id; }
-  }
-  S.user = user;
-  try { localStorage.setItem(SESSION_KEY, JSON.stringify(user)); } catch (e) {}
-  S.view = defaultView();
-  S.rev.sel = null;
-  startNoticePoll();
-  refresh(true);
+  S.loginBusy = true;
+  paint();
+  api('/api/login', { id: id, password: pass, role: role }).then(function (j) {
+    S.loginBusy = false;
+    S.user = j.user;
+    S.loginPass = '';
+    saveSession(j.token, j.user);
+    S.view = defaultView();
+    S.rev.sel = null;
+    startNoticePoll();
+    loadMeta().then(function () { refresh(true); });
+  }).catch(function (e) {
+    S.loginBusy = false;
+    paint();
+    toast(e.message || '登录失败', 'err');
+  });
 }
 
 function defaultView() {
   if (!S.user) return 'login';
   if (S.user.role === 'admin') return 'review';
   if (S.user.role === 'staff') return 'worker';
+  if (S.user.role === 'dept') return 'dept';
   return 'report';
 }
 
 function doLogout() {
-  S.user = null;
-  S.rep = { img: null, size: '', loc: '', desc: '', busy: false, step: 0, result: null, submitting: false, merged: null };
+  api('/api/logout', {}, 'POST').catch(function () {});
+  clearSession();
+  S.rep = { type: '', img: null, size: '', loc: '', desc: '', anon: false, vis: 'public',
+            busy: false, step: 0, result: null, submitting: false, merged: null };
+  S.feed = { type: '', only: '', items: [], loading: false, busyId: null };
+  S.dept = { sel: null, text: '', busy: false };
   S.view = 'login';
-  try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
   paint();
 }
 
@@ -656,6 +754,8 @@ function icon(name, color, size) {
     inbox: '<path d="M4 13l2.4-7h11.2L20 13v6H4z" fill="none" stroke="' + c + '" stroke-width="1.6" stroke-linejoin="round"/><path d="M4 13h5l1 2h4l1-2h5" fill="none" stroke="' + c + '" stroke-width="1.6"/>',
     swap: '<path d="M4 8h13l-3-3M20 16H7l3 3" fill="none" stroke="' + c + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
     alert: '<path d="M12 4.5 21 19.5H3z" fill="none" stroke="' + c + '" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 10v4.2M12 17.2v.2" stroke="' + c + '" stroke-width="1.9" stroke-linecap="round"/>',
+    bowl: '<path d="M3.5 11h17a8.5 8.5 0 0 1-17 0z" fill="none" stroke="' + c + '" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 7.5c0-1.5 1.5-2 1.5-3.5M12 7.5c0-1.5 1.5-2 1.5-3.5M16 7.5c0-1.5 1.5-2 1.5-3.5" fill="none" stroke="' + c + '" stroke-width="1.5" stroke-linecap="round"/>',
+    chat: '<path d="M4 5h16v11H9l-5 4z" fill="none" stroke="' + c + '" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 9h8M8 12.5h5" stroke="' + c + '" stroke-width="1.6" stroke-linecap="round"/>',
     plug: '<path d="M9 3v6M15 3v6M6 9h12v3a6 6 0 0 1-12 0z" fill="none" stroke="' + c + '" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 18v3" stroke="' + c + '" stroke-width="1.6" stroke-linecap="round"/>',
     calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.2" fill="none" stroke="' + c + '" stroke-width="1.6"/><path d="M3.5 9.5h17M8 3v4M16 3v4" stroke="' + c + '" stroke-width="1.6" stroke-linecap="round"/>',
     bell: '<path d="M6 16V10a6 6 0 1 1 12 0v6l1.6 2.4H4.4z" fill="none" stroke="' + c + '" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0" fill="none" stroke="' + c + '" stroke-width="1.6" stroke-linecap="round"/>'
@@ -663,26 +763,45 @@ function icon(name, color, size) {
   return '<svg viewBox="0 0 24 24" width="' + s + '" height="' + s + '" aria-hidden="true">' + (p[name] || p.wrench) + '</svg>';
 }
 function roleIcon(k) {
-  return icon(k === 'staff' ? 'wrench' : k === 'admin' ? 'inbox' : 'user', k === 'staff' ? '#0891b2' : '#1d4ed8', 17);
+  var m = { staff: 'wrench', admin: 'inbox', dept: 'chat', teacher: 'user', student: 'user' };
+  var c = k === 'staff' ? '#0891b2' : k === 'dept' ? '#7c3aed' : '#1d4ed8';
+  return icon(m[k] || 'user', c, 17);
 }
 /* ---------------------------------- 框架 ---------------------------------- */
 function navItems() {
   var r = S.user.role;
   var items = [];
   if (r === 'student' || r === 'teacher') {
-    items.push({ k: 'report', label: '我要报修', ic: 'camera' });
-    items.push({ k: 'mine', label: '我的报修', ic: 'list' });
+    items.push({ k: 'report', label: '我要反馈', ic: 'camera' });
+    items.push({ k: 'mine', label: '我的反馈', ic: 'list' });
+    items.push({ k: 'feed', label: '公开墙', ic: 'grid' });
   } else if (r === 'staff') {
     items.push({ k: 'worker', label: '我的工单', ic: 'wrench' });
     items.push({ k: 'plans', label: '维保任务', ic: 'calendar', badge: planBadgeFor(S.user.id) });
-    items.push({ k: 'all', label: '全部工单', ic: 'list' });
+    items.push({ k: 'feed', label: '公开墙', ic: 'grid' });
+  } else if (r === 'dept') {
+    items.push({ k: 'dept', label: '待我答复', ic: 'inbox', badge: deptPending().length });
+    items.push({ k: 'feed', label: '公开墙', ic: 'grid' });
   } else {
     items.push({ k: 'review', label: '审核派单', ic: 'inbox', badge: pendingList().length });
+    items.push({ k: 'dept', label: '答复工作台', ic: 'check', badge: deptPending().length });
     items.push({ k: 'plans', label: '维保计划', ic: 'calendar', badge: planBadge() });
-    items.push({ k: 'all', label: '全部工单', ic: 'list' });
+    items.push({ k: 'all', label: '全部反馈', ic: 'list' });
+    items.push({ k: 'feed', label: '公开墙', ic: 'grid' });
     items.push({ k: 'dashboard', label: '统计看板', ic: 'grid' });
   }
   return items;
+}
+
+/* 待答复：答复线里还没答复的（本部门或全部，取决于角色） */
+function deptPending() {
+  if (!S.user) return [];
+  return S.tickets.filter(function (t) {
+    if ((t.mode || (S.types[t.type] && S.types[t.type].mode)) !== 'reply') return false;
+    if (['replied', 'closed', 'rejected'].indexOf(t.status) >= 0) return false;
+    if (S.user.role === 'dept') return t.dept === S.user.dept;
+    return true;
+  });
 }
 
 /* 逾期计划数（后勤端导航红点） */
@@ -748,8 +867,8 @@ function shell(content) {
   var live = S.health && S.health.mode === 'live';
 
   return '<header class="topbar">' +
-    '<div class="brand"><span class="logo">' + icon('wrench', '#fff', 16) + '</span>校园报修' +
-      '<small>CampusRepair</small></div>' +
+    '<div class="brand"><span class="logo">' + icon('wrench', '#fff', 16) + '</span>校园反馈' +
+      '<small>CampusFeedback</small></div>' +
     '<nav class="nav">' + items + '</nav>' +
     '<div class="userbox">' +
       noticeBell() +
@@ -787,11 +906,13 @@ function renderView() {
     case 'report': return viewReport();
     case 'mine': return viewMine();
     case 'review': return viewReview();
+    case 'dept': return viewDept();
+    case 'feed': return viewFeed();
     case 'worker': return viewWorker();
     case 'plans': return viewPlans();
     case 'all': return viewAll();
     case 'dashboard': return viewDashboard();
-    default: return viewReport();
+    default: return defaultView() === 'dept' ? viewDept() : viewReport();
   }
 }
 
@@ -803,7 +924,8 @@ function refresh(withTickets) {
       ? Promise.all([
           loadTickets(),
           loadPlans().catch(function () {}),
-          loadNotices().catch(function () {})
+          loadNotices().catch(function () {}),
+          (S.view === 'feed' ? loadFeed().catch(function () {}) : Promise.resolve())
         ])
       : Promise.resolve())
     .then(function () { S.loading = false; paint(); })
@@ -815,82 +937,143 @@ function refresh(withTickets) {
 }
 
 /* --------------------------------- 报修端 --------------------------------- */
+/* 反馈类型图标 */
+function typeIcon(k, on) {
+  var m = { repair: 'wrench', safety: 'alert', canteen: 'bowl', suggestion: 'chat' };
+  return icon(m[k] || 'list', on ? '#1d4ed8' : '#64748b', 16);
+}
+function typeMeta(k) {
+  return S.types[k] || { name: k, mode: 'dispatch', dept: '后勤维修', desc: '' };
+}
+
+/* --------------------------------- 反馈入口 --------------------------------- */
 function viewReport() {
   var r = S.rep;
-  var photo = r.img
-    ? '<div class="drop has"><img src="' + r.img + '" alt="报修照片"></div>' +
+  var meta = r.type ? typeMeta(r.type) : null;
+
+  var cards = Object.keys(S.types).map(function (k) {
+    var t = S.types[k], on = r.type === k;
+    return '<button class="type-card' + (on ? ' on' : '') + '" data-act="pick-type" data-type="' + k + '">' +
+      '<span class="ti">' + typeIcon(k, on) + '</span>' +
+      '<b>' + esc(t.name) + '</b>' +
+      '<small>' + esc(t.desc) + '</small>' +
+      '<span class="tm">' + (t.mode === 'dispatch' ? '派工处理 · ' : '部门答复 · ') + esc(t.dept) + '</span>' +
+      '</button>';
+  }).join('');
+
+  var head = '<div class="page-h"><div><h2>我要反馈</h2>' +
+      '<p>选一个类型，写清楚情况。AI 只负责整理，处理和答复由对应部门负责。</p></div>' +
+      '<span class="tag soft">' + (S.health && S.health.mode === 'live'
+        ? 'AI 已接入 · ' + esc(S.health.provider || '') + ' ' + esc(S.health.model) : 'AI 未配置 Key · 当前为规则识别') + '</span></div>';
+
+  var picker = '<div class="type-grid">' + cards + '</div>';
+
+  if (!meta) {
+    return head + picker +
+      '<div class="card"><div class="card-b" style="text-align:center;padding:34px 20px">' +
+      '<p style="font-size:14.5px;font-weight:600;margin:0 0 7px">先选一个类型</p>' +
+      '<p style="font-size:12.5px;color:var(--ink3);margin:0;line-height:1.8">' +
+      '设施报修和安全隐患会派师傅上门处理；<br>食堂餐饮和意见建议由对应部门直接答复。</p>' +
+      '</div></div>';
+  }
+
+  var dispatch = meta.mode === 'dispatch';
+  var r2 = r;
+
+  /* 照片区：派工线建议拍，答复线可不拍 */
+  var photo = r2.img
+    ? '<div class="drop has"><img src="' + r2.img + '" alt="现场照片"></div>' +
       '<div style="display:flex;justify-content:space-between;margin-top:8px;font-size:11.5px;color:var(--ink3)">' +
-      '<span>已选择照片 ' + esc(r.size) + '</span>' +
+      '<span>已选择照片 ' + esc(r2.size) + '</span>' +
       '<button class="btn ghost sm" data-act="clear-photo">重新选择</button></div>'
     : '<div class="drop" data-act="pick-photo">' +
       icon('camera', '#64748b', 30) +
-      '<div class="dt">拍照 / 上传照片</div>' +
+      '<div class="dt">' + (dispatch ? '拍照 / 上传照片' : '拍照 / 上传照片（可选）') + '</div>' +
       '<div class="ds">手机可直接调起相机，电脑可点击选择或把图片拖进来</div>' +
-      '<div class="ds">支持 JPG / PNG，上传前自动压缩到 1024px</div></div>' +
-      '<div style="margin-top:9px">' +
-      '<span style="font-size:11.5px;color:var(--ink3)">没有现成照片？用一张示意图试一下：</span>' +
-      '<div class="chips">' +
-      '<button class="chip" data-act="sample" data-kind="leak">管道漏水</button>' +
-      '<button class="chip" data-act="sample" data-kind="desk">桌面开裂</button>' +
-      '<button class="chip" data-act="sample" data-kind="screen">大屏黑屏</button>' +
-      '<button class="chip" data-act="sample" data-kind="door">门锁损坏</button>' +
-      '</div></div>';
+      '<div class="ds">支持 JPG / PNG，上传前自动压缩到 1024px</div></div>';
 
-  var locChips = ['3 号楼 2 层 · 西侧卫生间', '教学南楼 3 层 · 305 教室', '学生宿舍 5 号楼 · 412 寝室', '实验楼 1 层 · 东走廊']
+  var locChips = (dispatch
+      ? ['3 号楼 2 层 · 西侧卫生间', '教学南楼 3 层 · 305 教室', '学生宿舍 5 号楼 · 412 寝室', '实验楼 1 层 · 东走廊']
+      : ['食堂 2 层 · 3 号窗口', '图书馆 3 层 · 自习区', '学生宿舍 5 号楼 · 热水间', '教学楼 · 公共区域'])
     .map(function (x) { return '<button class="chip" data-act="loc" data-loc="' + esc(x) + '">' + esc(x) + '</button>'; }).join('');
 
-  var left = '<div class="card"><div class="card-h"><h3>' + icon('camera', '#1d4ed8', 15) + '报修信息</h3>' +
-    '<span class="sub">拍照 + 一句话，剩下的交给 AI 和后勤</span></div>' +
+  var left = '<div class="card"><div class="card-h"><h3>' + typeIcon(r2.type, true) + esc(meta.name) + '</h3>' +
+    '<span class="sub">' + (dispatch ? '填完提交，后勤核对后派单' : '提交后由' + esc(meta.dept) + '答复') + '</span></div>' +
     '<div class="card-b">' +
       '<input type="file" id="fileInput" accept="image/*" capture="environment" style="display:none">' +
-      '<p class="sec">现场照片 <span style="color:#dc2626">*</span></p>' + photo +
+      '<p class="sec">现场照片' + (dispatch ? '' : '（可选）') + '</p>' + photo +
       '<hr class="sep">' +
-      '<div class="field"><label>故障位置 <span class="req">*</span></label>' +
-        '<input class="input" data-model="rep.loc" value="' + esc(r.loc) + '" placeholder="楼栋 · 楼层 · 房间，例如 3 号楼 2 层西侧卫生间">' +
+      '<div class="field"><label>' + (dispatch ? '故障位置' : '涉及位置') +
+        (dispatch ? ' <span class="req">*</span>' : '') + '</label>' +
+        '<input class="input" data-model="rep.loc" value="' + esc(r2.loc) + '" placeholder="' +
+          (dispatch ? '楼栋 · 楼层 · 房间，例如 3 号楼 2 层西侧卫生间' : '哪个食堂、哪层、哪个区域，例如 食堂 2 层 3 号窗口') + '">' +
         '<div class="chips">' + locChips + '</div></div>' +
-      '<div class="field"><label>一句话描述（可选，但很有用）</label>' +
-        '<textarea class="input" rows="3" data-model="rep.desc" placeholder="哪里坏了、怎么样、急不急。例如：厕所天花板一直滴水，地上都是水，怕有人滑倒">' + esc(r.desc) + '</textarea>' +
-        '<div class="hint">AI 会结合照片和这句话判断类别；你不需要自己选分类。</div></div>' +
-      '<button class="btn pri full" data-act="recognize"' + (r.busy || NET.ok === false ? ' disabled' : '') + '>' +
-        (r.busy ? '正在识别…'
+      '<div class="field"><label>情况说明' + (dispatch ? '（可选，但很有用）' : ' <span class="req">*</span>') + '</label>' +
+        '<textarea class="input" rows="4" data-model="rep.desc" placeholder="' +
+          (dispatch ? '哪里坏了、怎么样、急不急。例如：厕所天花板一直滴水，地上都是水，怕有人滑倒'
+                    : '具体是什么情况、什么时候、影响有多大。例如：今天中午在 3 号窗口的青菜里吃到头发，希望加强后厨卫生') + '">' +
+          esc(r2.desc) + '</textarea>' +
+        '<div class="hint">' + (dispatch ? 'AI 会结合照片和这句话判断类别；你不需要自己选分类。'
+                                         : '写清楚时间、地点、具体情况，答复会更准。') + '</div></div>' +
+
+      '<hr class="sep">' +
+      '<p class="sec">隐私设置</p>' +
+      '<div class="field"><label>提交方式</label><div class="opt-row">' +
+        '<button class="opt' + (r2.anon ? ' on' : '') + '" data-act="toggle-anon">' +
+          (r2.anon ? '匿名提交' : '实名提交') + '<small>' +
+          (r2.anon ? '处理方看不到你的学号' : '点一下改为匿名，处理方看不到你是谁') + '</small></button>' +
+      '</div></div>' +
+      '<div class="field"><label>可见范围</label><div class="opt-row">' +
+        '<button class="opt' + (r2.vis === 'public' ? ' on' : '') + '" data-act="set-vis" data-vis="public">' +
+          '公开<small>其他人能看到，可点「我也遇到」</small></button>' +
+        '<button class="opt' + (r2.vis === 'private' ? ' on' : '') + '" data-act="set-vis" data-vis="private">' +
+          '仅本人可见<small>只有你和处理部门能看到</small></button>' +
+      '</div></div>' +
+
+      '<button class="btn pri full" data-act="recognize"' + (r2.busy || NET.ok === false ? ' disabled' : '') + '>' +
+        (r2.busy ? '正在识别…'
           : (NET.ok === false ? '后端未连接 · 无法识别'
-            : (r.result ? '重新识别' : '开始 AI 识别'))) + '</button>' +
+            : (r2.result ? '重新识别' : (dispatch ? '开始 AI 识别' : '整理成正式反馈')))) + '</button>' +
       (NET.ok === false
         ? '<div class="hint" style="margin-top:8px;color:#b91c1c">服务没连上，按钮先禁用。终端里跑起 node server.js 后会自动恢复。</div>'
         : '') +
     '</div></div>';
 
-  return '<div class="page-h"><div><h2>拍照报修</h2>' +
-      '<p>你只需要拍清楚、说清楚，分类和派单由系统与后勤完成。</p></div>' +
-      '<span class="tag soft">' + (S.health && S.health.mode === 'live'
-        ? 'AI 已接入 · ' + esc(S.health.provider || '') + ' ' + esc(S.health.model) : 'AI 未配置 Key · 当前为规则识别') + '</span></div>' +
-    '<div class="report-grid">' + left + rightPanel() + '</div>';
+  return head + picker + '<div class="report-grid">' + left + rightPanel() + '</div>';
 }
 
 function rightPanel() {
   var r = S.rep;
+  var meta = r.type ? typeMeta(r.type) : null;
+  var dispatch = !meta || meta.mode === 'dispatch';
+
   if (r.busy) {
-    var names = ['上传照片并压缩', '视觉模型理解画面', '生成结构化工单'];
+    var names = dispatch
+      ? ['上传照片并压缩', '视觉模型理解画面', '生成结构化工单']
+      : ['整理你的描述', '判断归属部门', '生成正式反馈'];
     var steps = names.map(function (n, i) {
       var cls = i < r.step ? 'done' : (i === r.step ? 'on' : '');
       return '<div class="step ' + cls + '"><i>' + (i < r.step ? '✓' : (i + 1)) + '</i>' + n + '</div>';
     }).join('');
-    return '<div class="card"><div class="card-h"><h3>AI 正在识别</h3></div><div class="card-b">' +
+    return '<div class="card"><div class="card-h"><h3>AI 正在处理</h3></div><div class="card-b">' +
       '<div class="steps">' + steps + '</div>' +
-      '<div class="warn blue" style="margin-top:16px">识别通常 5～15 秒，最长 60 秒。遇到限流会自动重试，请稍等。</div>' +
+      '<div class="warn blue" style="margin-top:16px">通常 5～15 秒，最长 60 秒。遇到限流会自动重试，请稍等。</div>' +
       '</div></div>';
   }
+
   if (!r.result) {
     return '<div class="card"><div class="card-h"><h3>AI 会做什么</h3><span class="sub">它只建议，不决定</span></div>' +
       '<div class="card-b">' +
       '<div class="steps">' +
-      '<div class="step on"><i>1</i>看懂照片里坏的是什么</div>' +
-      '<div class="step on"><i>2</i>判断该派给哪个工种</div>' +
-      '<div class="step on"><i>3</i>判断紧急程度，安全事件强制升级</div>' +
-      '<div class="step on"><i>4</i>生成标题与标准描述，给校工看</div></div>' +
+      '<div class="step on"><i>1</i>看懂照片和描述，判断问题类型</div>' +
+      '<div class="step on"><i>2</i>' + (dispatch ? '判断该派给哪个工种' : '找到该由哪个部门答复') + '</div>' +
+      '<div class="step on"><i>3</i>' + (dispatch ? '判断紧急程度，安全事件强制升级' : '整理成规范的反馈内容') + '</div>' +
+      '<div class="step on"><i>4</i>生成标题与标准描述</div></div>' +
       '<hr class="sep">' +
-      '<div class="warn">提交后工单只会进入<b>后勤审核池</b>，必须经过人工确认才会派给校工。AI 判错了，人还能改。</div>' +
-      '<p class="sec" style="margin:16px 0 8px">服务端写死的三条硬规则</p>' +
+      '<div class="warn">' + (dispatch
+        ? '提交后只会进入<b>后勤审核池</b>，必须经过人工确认才会派给校工。AI 判错了，人还能改。'
+        : '提交后直接进入<b>' + esc(meta ? meta.dept : '对应部门') + '</b>的答复队列，答复会同步到公开墙（如果你选了公开）。') + '</div>' +
+      '<p class="sec" style="margin:16px 0 8px">服务端写死的硬规则</p>' +
       '<div class="kv"><span>安全事件</span><b>漏水 / 漏电 / 玻璃碎裂 → 强制紧急 + 人工</b></div>' +
       '<div class="kv"><span>低置信度</span><b>&lt; 0.80 → 强制人工复核</b></div>' +
       '<div class="kv"><span>重复报修</span><b>同位置同类 24 小时内自动合并</b></div>' +
@@ -919,24 +1102,36 @@ function rightPanel() {
     (S.rep.fallback ? '<div class="warn red" style="margin-bottom:12px"><div><b>模型没有调通，本条是规则识别结果。</b>' +
       esc(S.rep.hint || '') + '</div></div>' : '') +
     (res.safety ? '<div class="warn red" style="margin-bottom:12px">命中安全词，已强制升级为<b>紧急</b>并转人工复核。</div>' : '') +
-    (res.need_human && !res.safety ? '<div class="warn" style="margin-bottom:12px">置信度低于 0.80 或信息不足，需后勤人工确认。</div>' : '') +
+    (res.need_human && !res.safety ? '<div class="warn" style="margin-bottom:12px">置信度低于 0.80 或信息不足，需人工确认。</div>' : '') +
     '<div class="grid2">' +
-      '<div class="field"><label>故障类别</label><select class="input" data-model="rep.cat">' + catOpts + '</select></div>' +
-      '<div class="field"><label>紧急程度</label><select class="input" data-model="rep.pri">' + priOpts + '</select></div>' +
+      '<div class="field"><label>反馈类型</label><select class="input" data-model="rep.typeSel">' +
+        Object.keys(S.types).map(function (k) {
+          return '<option value="' + k + '"' + (r.type === k ? ' selected' : '') + '>' + esc(S.types[k].name) + '</option>';
+        }).join('') + '</select></div>' +
+      (dispatch
+        ? '<div class="field"><label>紧急程度</label><select class="input" data-model="rep.pri">' + priOpts + '</select></div>'
+        : '<div class="field"><label>归属部门</label><input class="input" readonly value="' + esc(meta ? meta.dept : '') + '"></div>') +
     '</div>' +
-    '<div class="field"><label>工单标题</label>' +
+    (dispatch
+      ? '<div class="field"><label>故障类别</label><select class="input" data-model="rep.cat">' + catOpts + '</select></div>'
+      : '') +
+    '<div class="field"><label>标题</label>' +
       '<input class="input" data-model="rep.title" value="' + esc(res.title) + '"></div>' +
-    '<div class="field"><label>标准描述（给校工看）</label>' +
+    '<div class="field"><label>标准描述（给处理方看）</label>' +
       '<textarea class="input" rows="3" data-model="rep.desc2">' + esc(res.description) + '</textarea></div>' +
     '<div class="conf"><i style="width:' + Math.round(res.confidence * 100) + '%"></i></div>' +
     '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">' +
-      res.tags.map(function (t) { return '<span class="tag soft">' + esc(t) + '</span>'; }).join('') + '</div>' +
-    '<p class="hint" style="margin-top:10px">AI 给的分类理由：' + esc(res.reason || '—') + '</p>' +
-    (changed ? '<div class="trace">你改动了 AI 的建议，提交后会记入留痕，实际类别以你的选择为准。</div>' : '') +
+      (res.tags || []).map(function (t) { return '<span class="tag soft">' + esc(t) + '</span>'; }).join('') + '</div>' +
+    '<p class="hint" style="margin-top:10px">AI 的判断理由：' + esc(res.reason || '—') + '</p>' +
+    '<div class="hint" style="margin-top:6px">提交方式：<b>' + (r.anon ? '匿名' : '实名') + '</b> · 可见范围：<b>' +
+      (r.vis === 'public' ? '公开' : '仅本人可见') + '</b></div>' +
+    (changed ? '<div class="trace">你改动了 AI 的建议，提交后会记入留痕，实际内容以你的选择为准。</div>' : '') +
     '<hr class="sep">' +
     '<button class="btn pri full" data-act="submit"' + (S.rep.submitting ? ' disabled' : '') + '>' +
-      (S.rep.submitting ? '提交中…' : '确认提交报修') + '</button>' +
-    '<p class="hint" style="text-align:center;margin-top:8px">提交后进入后勤审核池，审核通过才会派给校工。</p>' +
+      (S.rep.submitting ? '提交中…' : (dispatch ? '确认提交报修' : '确认提交反馈')) + '</button>' +
+    '<p class="hint" style="text-align:center;margin-top:8px">' + (dispatch
+      ? '提交后进入后勤审核池，审核通过才会派给校工。'
+      : '提交后由' + esc(meta ? meta.dept : '对应部门') + '受理，答复后会通知你。') + '</p>' +
     '</div></div>';
 }
 
@@ -945,8 +1140,11 @@ function doRecognize() {
   var r = S.rep;
   if (r.busy) return;
   if (NET.ok === false) { toast(netErrText(), 'err'); return; }
-  if (!r.img && !r.desc.trim()) { toast('请先拍照，或至少写一句描述', 'err'); return; }
-  if (!r.loc.trim()) { toast('请填写故障位置', 'err'); return; }
+  if (!r.type) { toast('请先选一个反馈类型', 'err'); return; }
+  var dispatch = typeMeta(r.type).mode === 'dispatch';
+  if (!dispatch && !r.desc.trim()) { toast('请把情况写清楚，至少一句话', 'err'); return; }
+  if (dispatch && !r.img && !r.desc.trim()) { toast('请先拍照，或至少写一句描述', 'err'); return; }
+  if (dispatch && !r.loc.trim()) { toast('请填写故障位置', 'err'); return; }
 
   r.busy = true; r.step = 0; r.result = null; r.ai = null;
   r.hint = ''; r.fallback = false; r.provider = ''; r.model = '';
@@ -958,13 +1156,15 @@ function doRecognize() {
     if (S.rep.busy && S.view === 'report') paint();
   }, 900);
 
-  api('/api/recognize', { desc: r.desc, location: r.loc, image: r.img }).then(function (j) {
+  api('/api/recognize', { desc: r.desc, location: r.loc, image: r.img, type: r.type }).then(function (j) {
     finishRecognize();
     var res = j.result || {};
     r.result = {
+      type: res.type || r.type,
+      dept: res.dept || typeMeta(r.type).dept,
       category: res.category || 'other',
       priority: res.priority || 'normal',
-      title: res.title || '待人工补充的工单',
+      title: res.title || '待人工补充的反馈',
       description: res.description || '',
       confidence: Number(res.confidence) || 0,
       safety: !!res.safety,
@@ -1003,22 +1203,30 @@ function doRecognize() {
 function doSubmit() {
   var r = S.rep;
   if (!r.result || r.submitting) return;
-  if (!r.loc.trim()) { toast('请填写故障位置', 'err'); return; }
+  var meta = typeMeta(r.type);
+  if (meta.mode === 'dispatch' && !r.loc.trim()) { toast('请填写故障位置', 'err'); return; }
   r.submitting = true;
   paint();
   api('/api/tickets', {
-    user: S.user.id, role: S.user.role === 'teacher' ? 'teacher' : 'student',
+    type: r.type,
+    anonymous: !!r.anon,
+    visibility: r.vis === 'private' ? 'private' : 'public',
     location: r.loc, desc: r.desc, image: r.img, mode: r.mode || 'mock',
     result: {
+      type: r.type,
       category: r.result.category, confidence: r.result.confidence,
       priority: r.result.priority, safety: r.result.safety, need_human: r.result.need_human,
       title: r.result.title, description: r.result.description,
       tags: r.result.tags, reason: r.result.reason
     }
   }).then(function (j) {
-    S.rep = { img: null, size: '', loc: r.loc, desc: '', busy: false, step: 0, result: null, submitting: false, merged: null };
+    var keepLoc = r.loc;
+    S.rep = { type: r.type, img: null, size: '', loc: keepLoc, desc: '', anon: false, vis: 'public',
+              busy: false, step: 0, result: null, submitting: false, merged: null };
     if (j.mergedInto) {
-      toast('同位置同类工单 24 小时内已存在，本次报修已合并到 ' + j.mergedInto, 'ok');
+      toast('同位置同类工单 24 小时内已存在，本次已合并到 ' + j.mergedInto, 'ok');
+    } else if (meta.mode === 'reply') {
+      toast('反馈已提交，工单号 ' + j.ticket.id + '，等待' + meta.dept + '答复', 'ok');
     } else {
       toast('报修已提交，工单号 ' + j.ticket.id + '，等待后勤审核', 'ok');
     }
@@ -1033,13 +1241,13 @@ function doSubmit() {
 
 function viewMine() {
   var list = myTickets().slice().sort(function (a, b) { return b.created - a.created; });
-  var head = '<div class="page-h"><div><h2>我的报修</h2>' +
-    '<p>共 ' + list.length + ' 条，点开可以看处理和留痕记录。</p></div>' +
-    '<button class="btn pri" data-act="go" data-view="report">＋ 新建报修</button></div>';
+  var head = '<div class="page-h"><div><h2>我的反馈</h2>' +
+    '<p>共 ' + list.length + ' 条，点开可以看处理和答复记录。</p></div>' +
+    '<button class="btn pri" data-act="go" data-view="report">＋ 新建反馈</button></div>';
 
   if (!list.length) {
     return head + '<div class="card"><div class="empty"><div class="e1">' + icon('inbox', '#94a3b8', 30) + '</div>' +
-      '还没有报修记录，去拍一张照片试试吧。</div></div>';
+      '还没有反馈记录，去提交一条试试吧。</div></div>';
   }
   var rows = list.map(function (t) { return ticketRow(t); }).join('');
   return head + '<div class="card"><div class="card-b" style="padding-top:4px">' + rows + '</div></div>';
@@ -1049,16 +1257,233 @@ function ticketRow(t) {
   var img = t.image
     ? '<img src="' + esc(t.image) + '" alt="">'
     : icon('camera', '#94a3b8', 20);
+  var replyMode = (t.mode || (S.types[t.type] && S.types[t.type].mode)) === 'reply';
   return '<div class="tk" data-act="detail" data-id="' + t.id + '" style="cursor:pointer">' +
     '<div class="thumb">' + img + '</div>' +
     '<div class="body"><div class="t1">' + esc(t.title) + '</div>' +
       '<div class="t2">' + esc(t.loc) + ' · ' + esc(t.std || t.rawDesc || '') + '</div>' +
-      '<div class="t3">' + stTag(t.status) + priTag(t.pri) + catTag(t.cat) +
-      '<span>' + esc(workerName(t.workerId)) + '</span>' +
+      '<div class="t3">' + stTag(t.status) + (replyMode ? typeTag(t.type) : priTag(t.pri) + catTag(t.cat)) +
+      '<span>' + esc(replyMode ? (t.dept || typeMeta(t.type).dept) : workerName(t.workerId)) + '</span>' +
       '<span>' + fmtTime(t.created) + ' · ' + relTime(t.created) + '</span>' +
       (t.merged ? '<span class="tag soft">同位置 ' + (t.merged + 1) + ' 人报修</span>' : '') +
       '</div></div></div>';
 }
+/* --------------------------------- 公开墙 --------------------------------- */
+function typeTag(k) {
+  var t = typeMeta(k);
+  var c = { repair: '#1d4ed8', safety: '#dc2626', canteen: '#d97706', suggestion: '#7c3aed' }[k] || '#475569';
+  return '<span class="tag" style="color:' + c + ';border:1px solid ' + c + '33;background:' + c + '12">' +
+    esc(t.name) + '</span>';
+}
+
+function loadFeed() {
+  var q = '/api/feed';
+  var parts = [];
+  if (S.feed.type) parts.push('type=' + encodeURIComponent(S.feed.type));
+  if (S.feed.only) parts.push('status=' + encodeURIComponent(S.feed.only));
+  if (parts.length) q += '?' + parts.join('&');
+  return api(q).then(function (j) {
+    S.feed.items = j.items || [];
+    S.feed.summary = j.summary || {};
+  });
+}
+
+function doSupport(id) {
+  if (S.feed.busyId) return;
+  S.feed.busyId = id;
+  api('/api/tickets/' + id + '/support', {}).then(function (j) {
+    S.feed.busyId = null;
+    S.feed.items.forEach(function (it) {
+      if (it.id !== id) return;
+      it.supports = j.count;
+      it.supported = !!j.supported;
+    });
+    paint();
+    toast(j.supported ? '已附议，同类问题越多越容易被优先处理' : '已取消附议', 'ok');
+  }).catch(function (e) {
+    S.feed.busyId = null;
+    paint();
+    toast(e.message || '操作失败', 'err');
+  });
+}
+
+function viewFeed() {
+  var f = S.feed;
+  var typeChips = [{ k: '', name: '全部' }].concat(Object.keys(S.types).map(function (k) {
+    return { k: k, name: S.types[k].name };
+  })).map(function (x) {
+    var on = f.type === x.k;
+    var n = x.k ? ((f.summary && f.summary[x.k]) || 0) : '';
+    return '<button class="chip" data-act="feed-type" data-type="' + x.k + '" style="' +
+      (on ? 'border-color:var(--brand);color:var(--brand);background:var(--brand-soft);font-weight:600' : '') + '">' +
+      esc(x.name) + (n !== '' ? ' <b style="opacity:.6">' + n + '</b>' : '') + '</button>';
+  }).join('');
+
+  var onlyChips = [['', '全部状态'], ['open', '处理中'], ['replied', '已答复']].map(function (x) {
+    var on = f.only === x[0];
+    return '<button class="chip" data-act="feed-only" data-only="' + x[0] + '" style="' +
+      (on ? 'border-color:var(--brand);color:var(--brand);background:var(--brand-soft);font-weight:600' : '') + '">' +
+      esc(x[1]) + '</button>';
+  }).join('');
+
+  var head = '<div class="page-h"><div><h2>公开反馈墙</h2>' +
+    '<p>已公开的反馈和校方答复。看到同类问题可以点「我也遇到」，附议越多越容易被优先处理。</p></div>' +
+    '<button class="btn pri" data-act="go" data-view="report">＋ 我要反馈</button></div>';
+
+  var filters = '<div class="card"><div class="card-b" style="padding:12px 14px">' +
+    '<div class="chips" style="margin:0">' + typeChips + '</div>' +
+    '<div class="chips" style="margin:8px 0 0">' + onlyChips + '</div>' +
+    '</div></div>';
+
+  if (f.loading) {
+    return head + filters + '<div class="card"><div class="card-b">' +
+      '<div class="skeleton" style="width:60%"></div><div class="skeleton" style="width:85%"></div>' +
+      '</div></div>';
+  }
+
+  var items = f.items || [];
+  var body = items.length
+    ? items.map(function (it) {
+        var replies = (it.replies || []).map(function (r) {
+          return '<div class="feed-reply"><b>' + esc(r.name || r.by || '校方') + '（' + esc(r.by || it.dept) + '）</b>' +
+            '：' + esc(r.text) + '</div>';
+        }).join('');
+        return '<div class="feed-item">' +
+          '<div class="feed-top">' + typeTag(it.type) + stTag(it.status) +
+            (it.anonymous ? '<span class="tag soft">匿名</span>' : '') +
+            (it.mine ? '<span class="tag soft">我提交的</span>' : '') + '</div>' +
+          '<h4>' + esc(it.title) + '</h4>' +
+          '<p>' + esc(it.std || it.desc || '') + '</p>' +
+          (it.image ? '<div style="margin-top:9px"><img src="' + esc(it.image) + '" alt="" ' +
+            'style="max-height:180px;border-radius:9px;border:1px solid var(--line)"></div>' : '') +
+          replies +
+          '<div class="feed-meta">' +
+            '<span>' + esc(it.loc || '未提供位置') + '</span>' +
+            '<span>' + esc(it.reporter) + '</span>' +
+            '<span>' + relTime(it.created) + '</span>' +
+            '<button class="sup-btn' + (it.supported ? ' on' : '') + '" data-act="support" data-id="' + it.id + '"' +
+              (f.busyId === it.id ? ' disabled' : '') + '>我也遇到 ' + it.supports + '</button>' +
+          '</div></div>';
+      }).join('')
+    : '<div class="empty"><div class="e1">' + icon('inbox', '#94a3b8', 30) + '</div>' +
+      '这个筛选下还没有公开的反馈。</div>';
+
+  return head + filters + '<div class="card"><div class="card-b" style="padding-top:4px">' + body + '</div></div>';
+}
+
+/* ------------------------------- 部门答复台 ------------------------------- */
+function deptQueue() {
+  if (!S.user) return [];
+  var list = S.tickets.filter(function (t) {
+    if ((t.mode || (S.types[t.type] && S.types[t.type].mode)) !== 'reply') return false;
+    if (S.user.role === 'dept' && t.dept !== S.user.dept) return false;
+    return true;
+  });
+  var order = { pending: 0, processing: 1, replied: 2, closed: 3, rejected: 4 };
+  list.sort(function (a, b) {
+    var oa = order[a.status] == null ? 5 : order[a.status];
+    var ob = order[b.status] == null ? 5 : order[b.status];
+    if (oa !== ob) return oa - ob;
+    return b.created - a.created;
+  });
+  return list;
+}
+
+function viewDept() {
+  var list = deptQueue();
+  var pending = list.filter(function (t) { return ['pending', 'processing'].indexOf(t.status) >= 0; }).length;
+  var head = '<div class="page-h"><div><h2>答复工作台</h2>' +
+    '<p>食堂餐饮、意见建议这类问题不需要派人上门，产出是一段正式答复。</p></div>' +
+    '<span class="tag soft">待答复 ' + pending + ' 条 / 共 ' + list.length + ' 条</span></div>';
+
+  if (!list.length) {
+    return head + '<div class="card"><div class="empty"><div class="e1">' + icon('check', '#16a34a', 30) + '</div>' +
+      '没有需要答复的反馈。' + (S.user.role === 'dept' ? '本部门的都处理完了。' : '') + '</div></div>';
+  }
+
+  if (!S.dept.sel || !list.some(function (t) { return t.id === S.dept.sel; })) {
+    S.dept.sel = list[0].id;
+    S.dept.text = '';
+  }
+
+  var queue = list.map(function (t) {
+    return '<button class="qitem' + (S.dept.sel === t.id ? ' on' : '') + '" data-act="dept-select" data-id="' + t.id + '">' +
+      '<div class="qt"><span>' + esc(t.title) + '</span>' + stTag(t.status) + '</div>' +
+      '<div class="qm">' + typeTag(t.type) + '<span>' + esc(t.dept) + '</span></div>' +
+      '<div class="qm" style="margin-top:5px">' +
+        '<span>' + esc(t.loc) + '</span>' +
+        '<span>' + relTime(t.created) + '</span>' +
+        (t.anonymous ? '<span>匿名</span>' : '') +
+      '</div></button>';
+  }).join('');
+
+  var t = list.filter(function (x) { return x.id === S.dept.sel; })[0];
+  return head + '<div class="split">' +
+    '<div class="card"><div class="card-h"><h3>待办队列</h3><span class="sub">未答复的排在前面</span></div>' +
+      '<div class="queue">' + queue + '</div></div>' + deptEditor(t) + '</div>';
+}
+
+function deptEditor(t) {
+  var meta = typeMeta(t.type);
+  var replies = (t.replies || []).map(function (r) {
+    return '<div class="feed-reply" style="margin-top:8px"><b>' + esc(r.name || '校方') + '</b>' +
+      '<span style="color:var(--ink3);font-size:11px"> · ' + fmtTime(r.t) + '</span><br>' + esc(r.text) + '</div>';
+  }).join('');
+
+  var photo = t.image
+    ? '<img src="' + esc(t.image) + '" alt="" style="width:100%;max-height:240px;object-fit:contain;border-radius:10px;background:#f1f5f9">'
+    : '';
+
+  var done = ['replied', 'closed'].indexOf(t.status) >= 0;
+
+  return '<div class="card"><div class="card-h"><h3>反馈 ' + esc(t.id) + '</h3>' +
+      '<div style="display:flex;gap:7px;align-items:center">' + typeTag(t.type) + stTag(t.status) + '</div></div>' +
+    '<div class="card-b">' +
+      photo +
+      '<div class="grid2 meta" style="margin-top:14px">' +
+        '<div class="kv"><span>类型</span><b>' + esc(meta.name) + '</b></div>' +
+        '<div class="kv"><span>归属部门</span><b>' + esc(t.dept || meta.dept) + '</b></div>' +
+        '<div class="kv"><span>提交人</span><b>' + esc(t.reporter) + (t.anonymous && t.reporter !== '匿名同学' ? '（匿名）' : '') + '</b></div>' +
+        '<div class="kv"><span>位置</span><b>' + esc(t.loc || '未提供') + '</b></div>' +
+        '<div class="kv"><span>提交时间</span><b>' + fmtTime(t.created) + '</b></div>' +
+        '<div class="kv"><span>附议人数</span><b>' + ((t.supports || []).length) + ' 人</b></div>' +
+      '</div>' +
+      '<div class="warn blue" style="margin-top:12px"><div><b>反馈内容：</b>' + esc(t.std || t.rawDesc || '') +
+        (t.rawDesc && t.std && t.rawDesc !== t.std
+          ? '<div style="margin-top:5px;opacity:.85">原话：' + esc(t.rawDesc) + '</div>' : '') + '</div></div>' +
+      (replies ? '<p class="sec" style="margin-top:16px">已有答复</p>' + replies : '') +
+      '<hr class="sep">' +
+      '<div class="field"><label>官方答复 <span class="req">*</span></label>' +
+        '<textarea class="input" rows="4" data-model="dept.text" placeholder="说明核实结果、已采取的措施、后续安排。答复会通知提交人，公开的反馈还会展示在公开墙上">' +
+          esc(S.dept.text || '') + '</textarea>' +
+        '<div class="hint">署名会显示为「' + esc(S.user.name) + '（' + esc(t.dept || meta.dept) + '）」</div></div>' +
+      '<div style="display:flex;gap:9px;flex-wrap:wrap">' +
+        '<button class="btn pri" data-act="dept-reply"' + (S.dept.busy ? ' disabled' : '') + '>' +
+          (S.dept.busy ? '提交中…' : (done ? '追加答复' : '提交答复')) + '</button>' +
+        '<button class="btn" data-act="dept-reply-close"' + (S.dept.busy ? ' disabled' : '') + '>答复并关闭</button>' +
+      '</div>' +
+    '</div></div>';
+}
+
+function doDeptReply(close) {
+  if (!S.dept.sel || S.dept.busy) return;
+  var text = String(S.dept.text || '').trim();
+  if (!text) { toast('请先写答复内容', 'err'); return; }
+  S.dept.busy = true;
+  paint();
+  api('/api/tickets/' + S.dept.sel + '/reply', { text: text, close: !!close }).then(function () {
+    S.dept.busy = false;
+    S.dept.text = '';
+    S.dept.sel = null;
+    toast(close ? '已答复并关闭，提交人会收到通知' : '答复已提交，提交人会收到通知', 'ok');
+    return refresh(true);
+  }).catch(function (e) {
+    S.dept.busy = false;
+    paint();
+    toast(e.message || '答复失败', 'err');
+  });
+}
+
 /* --------------------------------- 审核台 --------------------------------- */
 function ensureRevSelection() {
   var list = pendingList();
@@ -1457,7 +1882,7 @@ function viewAll() {
   var catOpts = [['', '全部类别']].concat(Object.keys(S.cats).map(function (k) { return [k, S.cats[k].name]; }))
     .map(function (x) { return '<option value="' + x[0] + '"' + (S.all.cat === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('');
 
-  return '<div class="page-h"><div><h2>全部工单</h2>' +
+  return '<div class="page-h"><div><h2>全部反馈</h2>' +
       '<p>共 ' + S.tickets.length + ' 条，含合并、驳回与历史示例数据。</p></div></div>' +
     '<div class="card"><div class="card-h">' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
@@ -1483,21 +1908,22 @@ function filteredTickets() {
 }
 
 function allTable(rows) {
-  if (!rows.length) return '<div class="empty">没有符合条件的工单</div>';
+  if (!rows.length) return '<div class="empty">没有符合条件的反馈</div>';
   var body = rows.map(function (t) {
+    var replyMode = (t.mode || (S.types[t.type] && S.types[t.type].mode)) === 'reply';
     return '<tr data-act="detail" data-id="' + t.id + '" style="cursor:pointer">' +
       '<td data-l="工单号" class="mono">' + esc(t.id) + '</td>' +
       '<td data-l="标题" class="t-title">' + esc(t.title) + '</td>' +
-      '<td data-l="类别">' + catTag(t.cat) + '</td>' +
-      '<td data-l="优先级">' + priTag(t.pri) + '</td>' +
+      '<td data-l="类型">' + typeTag(t.type) + '</td>' +
+      '<td data-l="类别">' + (replyMode ? '<span class="muted">—</span>' : catTag(t.cat)) + '</td>' +
       '<td data-l="状态">' + stTag(t.status) + '</td>' +
       '<td data-l="位置">' + esc(t.loc) + '</td>' +
-      '<td data-l="报修人">' + esc(t.reporter) + '</td>' +
-      '<td data-l="处理人">' + esc(workerName(t.workerId)) + '</td>' +
+      '<td data-l="提交人">' + esc(t.reporter) + '</td>' +
+      '<td data-l="处理方">' + esc(replyMode ? (t.dept || typeMeta(t.type).dept) : workerName(t.workerId)) + '</td>' +
       '<td data-l="时间">' + fmtTime(t.created) + '</td></tr>';
   }).join('');
-  return '<table class="tbl"><thead><tr><th>工单号</th><th>标题</th><th>类别</th><th>优先级</th>' +
-    '<th>状态</th><th>位置</th><th>报修人</th><th>处理人</th><th>时间</th></tr></thead><tbody>' + body + '</tbody></table>';
+  return '<table class="tbl"><thead><tr><th>工单号</th><th>标题</th><th>类型</th><th>类别</th>' +
+    '<th>状态</th><th>位置</th><th>提交人</th><th>处理方</th><th>时间</th></tr></thead><tbody>' + body + '</tbody></table>';
 }
 
 /* -------------------------------- 统计看板 -------------------------------- */
@@ -1695,27 +2121,38 @@ function detailModal(t) {
     return '<div class="trace"><b>' + esc(x.by) + '</b> · ' + fmtTime(x.t) + '：' + esc(x.note) + '</div>';
   }).join('');
 
+  var replyMode = (t.mode || (S.types[t.type] && S.types[t.type].mode)) === 'reply';
+  var replies = (t.replies || []).map(function (r) {
+    return '<div class="feed-reply" style="margin-top:8px"><b>' + esc(r.name || '校方') + '（' + esc(r.by || t.dept) + '）</b>' +
+      '<span style="color:var(--ink3);font-size:11px"> · ' + fmtTime(r.t) + '</span><br>' + esc(r.text) + '</div>';
+  }).join('');
+
   return '<div class="mask" data-act="close-modal"><div class="modal wide" data-stop="1">' +
     '<div class="modal-h"><div><h3>' + esc(t.title) + '</h3>' +
-      '<div style="font-size:11.5px;color:var(--ink3);margin-top:2px">工单 ' + esc(t.id) + ' · ' + fmtTime(t.created) + '</div></div>' +
+      '<div style="font-size:11.5px;color:var(--ink3);margin-top:2px">' + (replyMode ? '反馈 ' : '工单 ') + esc(t.id) + ' · ' + fmtTime(t.created) + '</div></div>' +
       '<button class="btn ghost sm" data-act="close-modal">✕</button></div>' +
     '<div class="modal-b">' +
-      '<div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:13px">' + stTag(t.status) + priTag(t.pri) +
-        catTag(t.cat) + (t.safety ? '<span class="tag" style="background:#fef2f2;color:#dc2626;border:1px solid #fecaca">安全事件</span>' : '') +
+      '<div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:13px">' + stTag(t.status) +
+        (replyMode ? typeTag(t.type) : priTag(t.pri) + catTag(t.cat)) +
+        (t.anonymous ? '<span class="tag soft">匿名提交</span>' : '') +
+        (t.safety ? '<span class="tag" style="background:#fef2f2;color:#dc2626;border:1px solid #fecaca">安全事件</span>' : '') +
         (t.merged ? '<span class="tag soft">同位置 ' + (t.merged + 1) + ' 人报修</span>' : '') + '</div>' +
       photo +
       '<div class="grid2 meta" style="margin-top:13px">' +
         '<div class="kv"><span>位置</span><b>' + esc(t.loc) + '</b></div>' +
-        '<div class="kv"><span>报修人</span><b>' + esc(t.reporter) + '</b></div>' +
-        '<div class="kv"><span>处理人</span><b>' + esc(workerName(t.workerId)) + (t.workerTrade ? '（' + esc(t.workerTrade) + '）' : '') + '</b></div>' +
+        '<div class="kv"><span>' + (t.reporterRole === 'teacher' ? '教师' : '提交人') + '</span><b>' + esc(t.reporter) + '</b></div>' +
+        (replyMode
+          ? '<div class="kv"><span>处理部门</span><b>' + esc(t.dept || typeMeta(t.type).dept) + '</b></div>'
+          : '<div class="kv"><span>处理人</span><b>' + esc(workerName(t.workerId)) + (t.workerTrade ? '（' + esc(t.workerTrade) + '）' : '') + '</b></div>') +
         '<div class="kv"><span>提交时间</span><b>' + fmtTime(t.created) + '</b></div>' +
       '</div>' +
-      '<p class="sec" style="margin-top:16px">故障描述</p>' +
+      '<p class="sec" style="margin-top:16px">' + (replyMode ? '反馈内容' : '故障描述') + '</p>' +
       '<div class="warn blue" style="display:block">' +
-        '<div><b>报修人原话：</b>' + esc(t.rawDesc || '（无文字描述）') + '</div>' +
+        '<div><b>提交人原话：</b>' + esc(t.rawDesc || '（无文字描述）') + '</div>' +
         '<div style="margin-top:6px"><b>标准描述：</b>' + esc(t.std || '—') + '</div>' +
         (t.aiReason ? '<div style="margin-top:6px;opacity:.85"><b>AI 理由：</b>' + esc(t.aiReason) + '</div>' : '') +
       '</div>' +
+      (replies ? '<p class="sec" style="margin-top:16px">官方答复</p>' + replies : '') +
       (t.finishNote ? '<p class="sec" style="margin-top:16px">维修说明</p><div style="font-size:12.5px">' + esc(t.finishNote) + '</div>' : '') +
       '<p class="sec" style="margin-top:16px">处理留痕</p>' + (trace || '<div class="muted" style="font-size:12.5px">AI 建议未被人工修改。</div>') +
       '<p class="sec" style="margin-top:16px">流转记录</p><div class="tl">' + log + '</div>' +
@@ -1866,6 +2303,51 @@ function onClick(e) {
     case 'login':
       doLogin();
       break;
+    case 'pick-type':
+      var ptype = el.getAttribute('data-type');
+      if (S.rep.type !== ptype) {
+        S.rep.type = ptype;
+        S.rep.result = null; S.rep.ai = null;
+        S.rep.loc = ''; S.rep.desc = ''; S.rep.img = null; S.rep.size = '';
+      }
+      paint();
+      break;
+    case 'toggle-anon':
+      S.rep.anon = !S.rep.anon;
+      paint();
+      break;
+    case 'set-vis':
+      S.rep.vis = el.getAttribute('data-vis') === 'private' ? 'private' : 'public';
+      paint();
+      break;
+    case 'feed-type':
+      S.feed.type = el.getAttribute('data-type') || '';
+      S.feed.loading = true;
+      paint();
+      loadFeed().then(function () { S.feed.loading = false; paint(); })
+        .catch(function (e) { S.feed.loading = false; paint(); toast(e.message || '加载失败', 'err'); });
+      break;
+    case 'feed-only':
+      S.feed.only = el.getAttribute('data-only') || '';
+      S.feed.loading = true;
+      paint();
+      loadFeed().then(function () { S.feed.loading = false; paint(); })
+        .catch(function (e) { S.feed.loading = false; paint(); toast(e.message || '加载失败', 'err'); });
+      break;
+    case 'support':
+      doSupport(el.getAttribute('data-id'));
+      break;
+    case 'dept-select':
+      S.dept.sel = el.getAttribute('data-id');
+      S.dept.text = '';
+      paint();
+      break;
+    case 'dept-reply':
+      doDeptReply(false);
+      break;
+    case 'dept-reply-close':
+      doDeptReply(true);
+      break;
     case 'net-help':
       if (NET.ok === false) {
         toast(netErrText(), 'err');
@@ -1909,9 +2391,17 @@ function onClick(e) {
     case 'go':
       S.view = el.getAttribute('data-view');
       if (S.view === 'review') S.rev.sel = null;
+      if (S.view === 'dept') { S.dept.sel = null; S.dept.text = ''; }
       paint();
       window.scrollTo({ top: 0, behavior: 'smooth' });
-      refresh(true);
+      if (S.view === 'feed') {
+        S.feed.loading = true;
+        paint();
+        loadFeed().then(function () { S.feed.loading = false; paint(); })
+          .catch(function (e) { S.feed.loading = false; paint(); toast(e.message || '加载失败', 'err'); });
+      } else {
+        refresh(true);
+      }
       break;
     case 'reload':
       refresh(true);
@@ -1996,6 +2486,14 @@ function onChange(e) {
   var k = el.getAttribute('data-model'), v = el.value;
 
   if (k === 'login.trade') { S.loginTrade = v; paint(); return; }
+  if (k === 'rep.typeSel') {
+    if (S.types[v] && S.rep.type !== v) {
+      S.rep.type = v;
+      S.rep.result = null; S.rep.ai = null;
+      paint();
+    }
+    return;
+  }
   if (k.indexOf('plan.') === 0) {
     if (!S.modal) return;
     if (k === 'plan.cat') S.modal.cat = v;
@@ -2033,6 +2531,8 @@ function onInput(e) {
   var k = el.getAttribute('data-model'), v = el.value;
 
   if (k === 'login.id') { S.loginId = v; return; }
+  if (k === 'login.pass') { S.loginPass = v; return; }
+  if (k === 'dept.text') { S.dept.text = v; return; }
   if (k === 'plan.title') { if (S.modal) S.modal.title = v; return; }
   if (k === 'plan.loc') { if (S.modal) S.modal.loc = v; return; }
   if (k === 'rep.loc') { S.rep.loc = v; return; }
@@ -2145,13 +2645,13 @@ function boot() {
     if (f) handleFile(f);
   });
 
-  /* 恢复上次登录 */
+  /* 恢复上次登录：本地只存令牌和用户信息，令牌是否有效由服务端说了算 */
   try {
     var saved = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
-    if (saved && saved.role && saved.id) S.user = saved;
+    if (saved && saved.token && saved.user) S.user = saved.user;
   } catch (err) {}
 
-  /* 演示用直链：?as=admin&id=ADM1&view=review 可跳过登录页（也方便发给同事演示） */
+  /* 演示用直链：?as=admin&id=ADM&view=review（需要密码，不再跳过登录） */
   var q = null;
   try { q = new URLSearchParams(location.search); } catch (e2) {}
 
@@ -2160,21 +2660,31 @@ function boot() {
     api('/api/meta').catch(function () { return null; })
   ]).then(function (r) {
     S.health = r[0];
-    if (r[1]) { S.staff = r[1].staff || []; S.cats = r[1].cats || {}; }
+    if (r[1]) { S.staff = r[1].staff || []; S.cats = r[1].cats || {}; S.types = r[1].types || {}; }
     if (!r[0]) { NET.ok = false; toast(netErrText(), 'err'); }
 
     if (q && q.get('as') && ROLES[q.get('as')]) {
       S.loginRole = q.get('as');
       S.loginId = q.get('id') || ROLES[S.loginRole].demo;
       S.loginTrade = q.get('trade') || '';
-      doLogin();
-      if (q.get('view')) { S.view = q.get('view'); paint(); }
+      S.loading = false;
+      paint();
       return;
     }
 
     if (!S.user) { S.loading = false; paint(); return; }
-    S.view = defaultView();
-    refresh(true);
+
+    /* 令牌还有效就继续用，失效则退回登录页 */
+    api('/api/me').then(function (j) {
+      S.user = j.user;
+      saveSession(authToken(), j.user);
+      S.view = defaultView();
+      loadMeta().then(function () { refresh(true); });
+    }).catch(function () {
+      clearSession();
+      S.loading = false;
+      paint();
+    });
   });
 }
 
