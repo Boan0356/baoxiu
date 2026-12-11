@@ -78,6 +78,29 @@ const CATS = {
 };
 const PRI_SET = ['urgent', 'high', 'normal', 'tbd'];
 
+/* -------------------------------------------------------------------------
+ *  反馈类型字典 —— 决定一条反馈走哪条处理线
+ *  dispatch 派工线：有人要上门动手（报修、安全隐患）
+ *  reply    答复线：不需要维修动作，产出是官方答复（食堂、建议）
+ * ---------------------------------------------------------------------- */
+const TYPES = {
+  repair:     { name:'设施报修', mode:'dispatch', dept:'后勤维修', color:'blue',
+                desc:'漏水、桌椅、投影、门窗、网络', needPhoto:true },
+  safety:     { name:'安全隐患', mode:'dispatch', dept:'保卫处',   color:'red',
+                desc:'电线裸露、通道堵塞、护栏松动', needPhoto:true },
+  canteen:    { name:'食堂餐饮', mode:'reply',    dept:'食堂管理', color:'amber',
+                desc:'异物、价格、卫生、服务态度', needPhoto:false },
+  suggestion: { name:'意见建议', mode:'reply',    dept:'校办',     color:'purple',
+                desc:'设计不合理、制度建议、其他诉求', needPhoto:false }
+};
+const TYPE_SET = Object.keys(TYPES);
+const TYPE_ALIAS = {
+  repair:     ['报修','维修','设施','设备','坏','故障','损坏'],
+  safety:     ['安全','隐患','危险','裸露','堵塞','松动','消防','护栏'],
+  canteen:    ['食堂','餐饮','饭菜','菜里','打饭','异物','食品','卫生','就餐'],
+  suggestion: ['建议','意见','不合理','设计','希望','能否','改进']
+};
+
 /* ---------------------------- 校工花名册（可直接改） ---------------------------- */
 const STAFF = [
   { id:'S01', name:'李建国', trade:'水工',      zone:'1-3 号楼 / 宿舍区', onDuty:true  },
@@ -90,13 +113,38 @@ const STAFF = [
   { id:'ADM', name:'孙淑华', trade:'后勤审核',  zone:'全校',              onDuty:true, admin:true }
 ];
 
+/* ---------------------------- 答复线处理人（各部门，可直接改） ---------------------------- */
+const DEPT_STAFF = [
+  { id:'C01', name:'吴敏', dept:'食堂管理', title:'食堂管理员', onDuty:true },
+  { id:'G01', name:'郑海', dept:'保卫处',   title:'保卫处干事', onDuty:true },
+  { id:'O01', name:'何静', dept:'校办',     title:'校办秘书',   onDuty:true }
+];
+/* 统一查找：派工线找 STAFF，答复线找 DEPT_STAFF */
+const ALL_HANDLERS = STAFF.concat(DEPT_STAFF.map(function (d) {
+  return { id:d.id, name:d.name, trade:d.title, zone:'全校', onDuty:d.onDuty, dept:d.dept };
+}));
+function handlerOf(id) {
+  return ALL_HANDLERS.find(function (x) { return x.id === id; }) || null;
+}
+
 /* -------------------------------------------------------------------------
  *  一、系统提示词 —— "内置 AI" 的核心资产
  *  类别字典 + 安全规则 + 输出格式，一次约束给模型
  * ---------------------------------------------------------------------- */
-const SYS_PROMPT = `你是校园器材报修系统的图像与文本理解引擎。你的唯一任务：把报修人上传的照片和口语描述，翻译成一条结构化的工单草稿。
+const SYS_PROMPT = `你是校园问题反馈平台的图像与文本理解引擎。你的唯一任务：把师生上传的照片和口语描述，翻译成一条结构化的反馈草稿。
 
-【类别字典】只能从以下 8 个值中选一个，判断依据是"应该派给哪个工种去修"：
+【第一步：判断反馈类型 type】只能从以下 4 个值中选一个：
+- repair      设施报修：东西坏了、需要派人来修（漏水、桌椅坏、投影坏、门锁坏）
+- safety      安全隐患：没有坏但存在风险，可能伤人（电线裸露、消防通道堆物、护栏松动、地面塌陷）
+- canteen     食堂餐饮：饭菜质量、异物、价格、卫生、食堂服务态度
+- suggestion  意见建议：设计不合理、制度建议、对学校的诉求（不属于上面三类的都放这里）
+
+判断要点：
+- 有明确损坏物、需要维修 → repair；没有损坏物但有安全风险 → safety
+- 涉及"吃"的（食堂、饭菜、饮用水）→ canteen
+- 纯属建议、吐槽、制度问题、设施设计不合理 → suggestion
+
+【第二步：若 type 是 repair 或 safety，再判断类别 category】只能从以下 8 个值中选一个，判断依据是"应该派给哪个工种去修"：
 - water      水电：漏水、渗水、水龙头、下水堵、跳闸、插座、灯具、水管
 - furniture  家具：课桌椅、柜子、床铺、窗帘、储物柜、讲台
 - media      多媒体：电脑、投影仪、大屏一体机、黑板白板、音响、麦克风
@@ -125,7 +173,9 @@ const SYS_PROMPT = `你是校园器材报修系统的图像与文本理解引擎
 7. reason 用一句话说明分类理由，供人工复核参考。
 
 【输出格式】只输出一个 JSON 对象，不要输出 Markdown 代码块，不要输出任何解释文字：
-{"category":"water|furniture|media|door|network|env|hardware|other","confidence":0.00,"priority":"urgent|high|normal|tbd","safety":false,"need_human":false,"title":"","description":"","tags":[],"reason":""}`;
+{"type":"repair|safety|canteen|suggestion","category":"water|furniture|media|door|network|env|hardware|other","confidence":0.00,"priority":"urgent|high|normal|tbd","safety":false,"need_human":false,"title":"","description":"","tags":[],"reason":""}
+
+type 为 canteen 或 suggestion 时，category 固定填 "other"，priority 一般为 normal 或 high。`;
 
 /* -------------------------------------------------------------------------
  *  二、数据持久化（JSON 文件，够用且零依赖）
@@ -533,30 +583,57 @@ const SAFE_RE = /漏水|渗水|漏电|跳闸|漏气|玻璃|碎裂|冒烟|着火|
 /* 规范模型输出 + 叠加服务端硬规则（不信任模型自律） */
 function normalize(r) {
   r = r || {};
+
+  /* ---- 先定反馈类型：它决定后面走派工线还是答复线 ---- */
+  const rawType = String(r.type || '');
+  let type = rawType.toLowerCase().trim();
+  if (TYPE_SET.indexOf(type) < 0) {
+    const hit = Object.keys(TYPE_ALIAS).find(k => TYPE_ALIAS[k].some(a => rawType.indexOf(a) >= 0));
+    type = hit || null;
+  }
+
+  /* ---- 再定具体类别（只对派工线有意义） ---- */
   let cat = String(r.category || '').toLowerCase().trim();
   if (!CAT_ALIAS[cat]) {
     const raw = String(r.category || '');
     const hit = Object.keys(CAT_ALIAS).find(k => CAT_ALIAS[k].some(a => cat.indexOf(a) >= 0 || raw.indexOf(a) >= 0));
     cat = hit || 'other';
   }
+
   let conf = Number(r.confidence);
   if (!isFinite(conf)) conf = 0;
   if (conf > 1) conf = conf / 100;                 // 模型偶尔输出百分数
   conf = Math.max(0, Math.min(1, Number(conf.toFixed(2))));
 
-  let pri = String(r.priority || '').toLowerCase().trim();
-  if (PRI_SET.indexOf(pri) < 0) pri = cat === 'other' ? 'tbd' : 'normal';
-
   const text = String(r.title || '') + String(r.description || '') + String(r.reason || '') + (r.tags || []).join('');
-  const safetyFinal = !!r.safety || SAFE_RE.test(text);
+
+  /* 类型兜底：模型没给就按类别猜 */
+  if (!type) type = cat === 'other' ? 'suggestion' : 'repair';
+  let mode = TYPES[type].mode;
+
+  /* 安全词只对派工线生效：答复线里的「插座」「积水」是诉求描述，不该升级为紧急 */
+  const safetyHit = !!r.safety || SAFE_RE.test(text);
+  if (safetyHit && mode === 'dispatch') type = 'safety';
+  const safetyFinal = safetyHit && mode === 'dispatch';
+
+  if (mode === 'reply') cat = 'other';             // 答复线不需要工种
+
+  let pri = String(r.priority || '').toLowerCase().trim();
+  if (PRI_SET.indexOf(pri) < 0) pri = mode === 'reply' ? 'normal' : (cat === 'other' ? 'tbd' : 'normal');
+  if (mode === 'reply' && pri === 'tbd') pri = 'normal';
   if (safetyFinal) pri = 'urgent';                  // 硬规则：安全事件一律紧急
 
-  const needHuman = !!r.need_human || safetyFinal || conf < CONF_NEED_HUMAN || cat === 'other';
+  const needHuman = !!r.need_human || safetyFinal || conf < CONF_NEED_HUMAN ||
+                    (mode === 'dispatch' && cat === 'other');
 
   let tags = Array.isArray(r.tags) ? r.tags.filter(t => t && String(t).trim()).slice(0, 4).map(t => String(t).trim().slice(0, 10)) : [];
   if (!tags.length) tags = ['特征待确认'];
 
   return {
+    type,
+    type_label: TYPES[type].name,
+    mode,
+    dept: TYPES[type].dept,
     category: cat,
     category_label: CATS[cat].name,
     trade: CATS[cat].trade,
@@ -564,7 +641,7 @@ function normalize(r) {
     priority: pri,
     safety: safetyFinal,
     need_human: needHuman,
-    title: String(r.title || '待人工补充的工单').slice(0, 40),
+    title: String(r.title || '待人工补充的反馈').slice(0, 40),
     description: String(r.description || '模型未能生成有效描述，请人工补充。').slice(0, 220),
     tags,
     reason: String(r.reason || '模型未给出分类理由').slice(0, 160),
@@ -576,6 +653,18 @@ function normalize(r) {
 function mockRecognize(desc, loc, why) {
   const d = String(desc || '');
   const suffix = why ? '（模型不可用，规则识别结果）' : '（未接入真实模型，规则识别结果）';
+  /* 先判类型：食堂 / 建议 走答复线，其余默认报修 */
+  const TYPE_RULES = [
+    [/食堂|饭菜|菜里|打饭|就餐|餐盘|食品|饭堂|餐厅/, 'canteen'],
+    [/隐患|危险|裸露|松了|松动|晃|塌|倾斜|护栏|栏杆|消防通道|堵住|堵塞/, 'safety'],
+    [/建议|意见|不合理|希望|能否|是不是该|改进|设计/, 'suggestion']
+  ];
+  let type = 'repair';
+  for (const [re, ty] of TYPE_RULES) if (re.test(d)) { type = ty; break; }
+  const safety = SAFE_RE.test(d) && TYPES[type].mode === 'dispatch';
+  if (safety) type = 'safety';
+  const mode = TYPES[type].mode;
+
   const rules = [
     [/漏水|渗水|积水|水龙头|下水|堵|跳闸|插座|灯|漏电|电线/, 'water'],
     [/桌|椅|柜|床|窗帘|讲台/, 'furniture'],
@@ -586,19 +675,22 @@ function mockRecognize(desc, loc, why) {
     [/打印机|复印|器材|仪器|实验/, 'hardware']
   ];
   let cat = 'other';
-  for (const [re, c] of rules) if (re.test(d)) { cat = c; break; }
-  const safety = SAFE_RE.test(d);
-  const conf = cat === 'other' ? 0.45 : 0.86;
+  if (mode === 'dispatch') {
+    for (const [re, c] of rules) if (re.test(d)) { cat = c; break; }
+  }
+  const conf = (mode === 'reply' || cat !== 'other') ? 0.86 : 0.45;
   const pri = safety ? 'urgent'
-    : (cat === 'other' ? 'tbd' : (cat === 'media' || cat === 'network' ? 'high' : 'normal'));
+    : (mode === 'reply' ? 'normal'
+      : (cat === 'other' ? 'tbd' : (cat === 'media' || cat === 'network' ? 'high' : 'normal')));
   const room = String(loc || '').split('·').pop().trim();
   return {
+    type, type_label: TYPES[type].name, mode, dept: TYPES[type].dept,
     category: cat, category_label: CATS[cat].name, trade: CATS[cat].trade,
     confidence: conf, priority: pri, safety: safety,
-    need_human: safety || conf < CONF_NEED_HUMAN || cat === 'other',
+    need_human: safety || conf < CONF_NEED_HUMAN || (mode === 'dispatch' && cat === 'other'),
     title: ((d || '疑似设备故障').replace(/[，。！!？?]/g, ' ').trim().slice(0, 18) || '疑似设备故障'),
-    description: d ? ('报修人描述：' + d + (room ? '。位置：' + room + '。' : '。') + suffix)
-                   : ('报修人未提供文字描述' + suffix + '。'),
+    description: d ? ((mode === 'reply' ? '反馈内容：' : '报修人描述：') + d + (room ? '。位置：' + room + '。' : '。') + suffix)
+                   : ('反馈人未提供文字描述' + suffix + '。'),
     tags: ['规则识别'],
     reason: why || '当前未配置 API Key，未调用真实视觉模型。', parse_error: null
   };
@@ -675,6 +767,50 @@ function pickWorker(cat) {
   return list[0] || null;
 }
 
+/* 匿名脱敏：除提交者本人外，任何人都看不到真实身份 */
+function maskTicket(t, viewer) {
+  const o = Object.assign({}, t);
+  if (o.anonymous && viewer !== o.reporter) {
+    o.reporter = '匿名同学';
+    o.reporterRole = 'student';
+    o.masked = true;
+  }
+  return o;
+}
+/* 前端已选好类型时，以用户选择为准（AI 只在没选时自己判断） */
+function applyTypeHint(res, hint) {
+  if (!hint || !TYPES[hint] || res.type === hint) return res;
+  res.type = hint;
+  res.type_label = TYPES[hint].name;
+  res.mode = TYPES[hint].mode;
+  res.dept = TYPES[hint].dept;
+  if (TYPES[hint].mode === 'reply') {
+    res.category = 'other';
+    res.category_label = CATS.other.name;
+    res.trade = CATS.other.trade;
+    if (res.priority === 'tbd') res.priority = 'normal';
+  }
+  return res;
+}
+
+/* 公开墙的单条视图：只暴露可以公开的字段 */
+function feedView(t) {
+  const meta = TYPES[t.type] || TYPES.repair;
+  return {
+    id: t.id, type: t.type, type_label: meta.name,
+    title: t.title, desc: t.rawDesc, std: t.std,
+    loc: t.loc, cat: t.cat, pri: t.pri, status: t.status, mode: t.mode || meta.mode,
+    dept: t.dept || meta.dept,
+    created: t.created,
+    anonymous: !!t.anonymous,
+    reporter: t.anonymous ? '匿名同学' : (t.reporterRole === 'teacher' ? '教师' : '同学'),
+    supports: (t.supports || []).length,
+    replies: (t.replies || []).map(r => ({ t: r.t, by: r.by, name: r.name, text: r.text })),
+    image: t.image,
+    aiTags: t.aiTags || []
+  };
+}
+
 /* -------------------------------------------------------------------------
  *  五、路由
  * ---------------------------------------------------------------------- */
@@ -695,9 +831,16 @@ async function handleRequest(req, res) {
     });
   }
 
-  /* ---- 校工与分类字典（前端初始化用） ---- */
+  /* ---- 校工、反馈类型与分类字典（前端初始化用） ---- */
   if (p === '/api/meta') {
-    return send(res, 200, { ok: true, staff: STAFF, cats: CATS });
+    return send(res, 200, {
+      ok: true,
+      staff: STAFF,
+      depts: DEPT_STAFF,
+      handlers: ALL_HANDLERS,
+      cats: CATS,
+      types: TYPES
+    });
   }
 
   /* ---- 维保计划（定期维修） ---- */
@@ -866,9 +1009,10 @@ async function handleRequest(req, res) {
       const body = JSON.parse((await readBody(req)) || '{}');
       const desc = body.desc || '';
       const loc  = body.location || '';
+      const hint = TYPES[body.type] ? body.type : null;
       if (!API_KEY) {
-        const result = mockRecognize(desc, loc);
-        console.log('[识别] 演示模式 · ' + result.category + ' · ' + (now() - t0) + 'ms');
+        const result = applyTypeHint(mockRecognize(desc, loc), hint);
+        console.log('[识别] 演示模式 · ' + result.type + '/' + result.category + ' · ' + (now() - t0) + 'ms');
         return send(res, 200, {
           ok: true, mode: 'mock', model: 'mock', elapsed_ms: now() - t0, result,
           hint: '服务端未配置 AI_API_KEY，返回规则识别结果。配好 Key 重启即为真实识图。'
@@ -876,7 +1020,7 @@ async function handleRequest(req, res) {
       }
       const hasImg = !!(body.image && String(body.image).indexOf('data:image') === 0);
       if (!hasImg && !String(desc).trim()) {
-        return send(res, 400, { ok: false, error: '请拍一张照片，或至少写一句故障描述' });
+        return send(res, 400, { ok: false, error: '请写一句说明，或附一张照片' });
       }
       if (!hasImg) console.log('[识别] 本次只有文字输入，不带图片调用');
 
@@ -886,7 +1030,7 @@ async function handleRequest(req, res) {
       } catch (e) {
         /* 真实模型失败：默认回退规则识别，保证报修流程不中断 */
         if (!FALLBACK) throw e;
-        const result = mockRecognize(desc, loc, String(e.message || e));
+        const result = applyTypeHint(mockRecognize(desc, loc, String(e.message || e)), hint);
         console.warn('[回退] ' + (e.message || e) + ' → 改用规则识别');
         return send(res, 200, {
           ok: true, mode: 'mock', model: 'mock', provider: PROVIDER,
@@ -896,7 +1040,8 @@ async function handleRequest(req, res) {
         });
       }
 
-      console.log('[识别] ' + PROVIDER + '/' + MODEL + ' · ' + out.result.category + ' · conf=' + out.result.confidence +
+      out.result = applyTypeHint(out.result, hint);
+      console.log('[识别] ' + PROVIDER + '/' + MODEL + ' · ' + out.result.type + '/' + out.result.category + ' · conf=' + out.result.confidence +
         ' · ' + (now() - t0) + 'ms' + (out.usage ? ' · ' + (out.usage.total_tokens || '?') + ' tokens' : '') +
         (out.cached ? ' · 命中缓存' : ''));
       return send(res, 200, {
@@ -920,13 +1065,23 @@ async function handleRequest(req, res) {
     try {
       const b = JSON.parse((await readBody(req)) || '{}');
       const r = b.result || {};
+      const type = TYPES[r.type] ? r.type : (TYPES[b.type] ? b.type : 'repair');
+      const mode = TYPES[type].mode;
       const cat = CATS[r.category] ? r.category : 'other';
       const imgPath = storeImage(b.image);
+      const anonymous = !!b.anonymous;
+      const visibility = b.visibility === 'private' ? 'private' : 'public';
+      const deptHandler = mode === 'reply'
+        ? DEPT_STAFF.find(x => x.dept === TYPES[type].dept && x.onDuty)
+        : null;
       const t = {
         id: newId(),
-        title: String(r.title || '待人工补充的工单').slice(0, 40),
+        type,
+        dept: TYPES[type].dept,
+        mode,
+        title: String(r.title || '待人工补充的反馈').slice(0, 40),
         cat,
-        pri: PRI_SET.indexOf(r.priority) >= 0 ? r.priority : (cat === 'other' ? 'tbd' : 'normal'),
+        pri: PRI_SET.indexOf(r.priority) >= 0 ? r.priority : (mode === 'reply' ? 'normal' : (cat === 'other' ? 'tbd' : 'normal')),
         conf: Number(r.confidence) || 0,
         safety: !!r.safety,
         needHuman: !!r.need_human,
@@ -936,20 +1091,27 @@ async function handleRequest(req, res) {
         std: String(r.description || r.title || '').slice(0, 400),
         reporter: String(b.user || '匿名用户').slice(0, 40),
         reporterRole: b.role === 'teacher' ? 'teacher' : 'student',
+        anonymous,
+        visibility,
         image: imgPath,
         aiTags: Array.isArray(r.tags) ? r.tags.slice(0, 6) : [],
         aiReason: String(r.reason || '').slice(0, 200),
         aiMode: b.mode === 'live' ? 'live' : 'mock',
         status: 'pending',
         workerId: null, workerTrade: null, merged: 0,
-        trace: [], log: [{ t: now(), k: '提交', d: (b.role === 'teacher' ? '教师 ' : '学生 ') + String(b.user || '') + ' 提交' }],
+        handlerId: deptHandler ? deptHandler.id : null,
+        replies: [],
+        supports: [],
+        trace: [],
+        log: [{ t: now(), k: '提交', d: (b.role === 'teacher' ? '教师 ' : '学生 ') +
+          (anonymous ? '匿名' : String(b.user || '')) + ' 提交' + TYPES[type].name }],
         finishNote: '',
         created: now()
       };
-      /* 同位置同类 24 小时内已有工单 → 自动合并，不重复派单 */
-      const dup = DB.tickets.find(x =>
+      /* 同位置同类 24 小时内已有工单 → 自动合并，不重复派单（仅派工线） */
+      const dup = mode === 'dispatch' ? DB.tickets.find(x =>
         x.loc === t.loc && x.cat === t.cat && ['done','rejected','merged'].indexOf(x.status) < 0 &&
-        now() - x.created < 24 * 3600 * 1000);
+        now() - x.created < 24 * 3600 * 1000) : null;
       if (dup) {
         dup.merged = (dup.merged || 0) + 1;
         dup.log.push({ t: now(), k: '合并', d: '新增 1 人报修同位置同类故障，累计 ' + dup.merged + ' 人' });
@@ -961,24 +1123,94 @@ async function handleRequest(req, res) {
       }
       DB.tickets.unshift(t);
       saveDB();
-      console.log('[工单] 新建 ' + t.id + ' · ' + CATS[cat].name + ' · ' + t.loc);
+      console.log('[反馈] 新建 ' + t.id + ' · ' + TYPES[type].name + ' · ' + (mode === 'reply' ? TYPES[type].dept : CATS[cat].name) + ' · ' + t.loc);
+      if (deptHandler) {
+        pushNotice(deptHandler.id, 'assigned', '有新的' + TYPES[type].name + '反馈待受理',
+          '#' + t.id + ' ' + t.title + (t.loc && t.loc !== '未提供位置' ? ' · ' + t.loc : ''),
+          { ticketId: t.id });
+      }
       return send(res, 200, { ok: true, ticket: t, mergedInto: null });
     } catch (e) {
       return send(res, e.status === 413 ? 413 : 400, { ok: false, error: e.message || '提交失败' });
     }
   }
 
-  /* ---- 工单列表 ---- */
+  /* ---- 反馈列表 ---- */
   if (p === '/api/tickets' && req.method === 'GET') {
     const status = url.searchParams.get('status');
     const worker = url.searchParams.get('worker');
+    const type = url.searchParams.get('type');
+    const dept = url.searchParams.get('dept');
+    const viewer = url.searchParams.get('viewer') || url.searchParams.get('user') || '';
     let list = DB.tickets.slice();
     if (status) list = list.filter(t => status.split(',').indexOf(t.status) >= 0);
-    if (worker) list = list.filter(t => t.workerId === worker);
+    if (worker) list = list.filter(t => t.workerId === worker || t.handlerId === worker);
+    if (type) list = list.filter(t => t.type === type);
+    if (dept) list = list.filter(t => t.dept === dept);
     const user = url.searchParams.get('user');
     if (user) list = list.filter(t => t.reporter === user);
     list.sort((a, b) => b.created - a.created);
-    return send(res, 200, { ok: true, tickets: list });
+    return send(res, 200, { ok: true, tickets: list.map(t => maskTicket(t, viewer)) });
+  }
+
+  /* ---- 公开反馈墙：只返回公开的反馈，全部脱敏 ---- */
+  if (p === '/api/feed' && req.method === 'GET') {
+    const type = url.searchParams.get('type');
+    const only = url.searchParams.get('status');
+    let list = DB.tickets.filter(t => t.visibility !== 'private' && t.status !== 'merged');
+    if (type && TYPES[type]) list = list.filter(t => t.type === type);
+    if (only === 'replied') list = list.filter(t => ['replied', 'closed', 'done'].indexOf(t.status) >= 0);
+    if (only === 'open') list = list.filter(t => ['pending', 'accepted', 'processing', 'assigned', 'repairing'].indexOf(t.status) >= 0);
+    list.sort((a, b) => (b.supports || []).length - (a.supports || []).length || b.created - a.created);
+    const summary = {};
+    TYPE_SET.forEach(k => { summary[k] = DB.tickets.filter(t => t.type === k && t.visibility !== 'private').length; });
+    return send(res, 200, {
+      ok: true, types: TYPES, summary,
+      items: list.slice(0, 100).map(feedView)
+    });
+  }
+
+  /* ---- 附议「我也遇到」：同一个人重复点算取消 ---- */
+  const msup = p.match(/^\/api\/tickets\/([\w-]+)\/support$/);
+  if (msup && req.method === 'POST') {
+    const t = DB.tickets.find(x => x.id === msup[1]);
+    if (!t) return send(res, 404, { ok: false, error: '反馈不存在' });
+    let b; try { b = JSON.parse((await readBody(req)) || '{}'); } catch (e) { b = {}; }
+    const u = String(b.user || '').slice(0, 40);
+    if (!u) return send(res, 400, { ok: false, error: '请先登录再附议' });
+    if (t.reporter === u) return send(res, 400, { ok: false, error: '这是你自己提交的反馈' });
+    t.supports = t.supports || [];
+    const i = t.supports.indexOf(u);
+    if (i >= 0) t.supports.splice(i, 1); else t.supports.push(u);
+    saveDB();
+    return send(res, 200, { ok: true, supported: i < 0, count: t.supports.length });
+  }
+
+  /* ---- 官方答复：答复线的核心产出 ---- */
+  const mrep = p.match(/^\/api\/tickets\/([\w-]+)\/reply$/);
+  if (mrep && req.method === 'POST') {
+    const t = DB.tickets.find(x => x.id === mrep[1]);
+    if (!t) return send(res, 404, { ok: false, error: '反馈不存在' });
+    if ((t.mode || TYPES[t.type] && TYPES[t.type].mode) === 'dispatch') {
+      return send(res, 400, { ok: false, error: '这条走派工流程，请用状态流转接口' });
+    }
+    let b; try { b = JSON.parse((await readBody(req)) || '{}'); } catch (e) {
+      return send(res, 400, { ok: false, error: '参数错误' });
+    }
+    const text = String(b.text || '').trim().slice(0, 1000);
+    if (!text) return send(res, 400, { ok: false, error: '答复内容不能为空' });
+    const actor = String(b.actor || '').slice(0, 40) || '校方';
+    t.replies = t.replies || [];
+    t.replies.push({ t: now(), by: t.dept || '校方', name: actor, text });
+    const close = b.close === true;
+    t.status = close ? 'closed' : 'replied';
+    t.log.push({ t: now(), k: close ? '答复并关闭' : '已答复', d: actor + '：' + text.slice(0, 120) });
+    saveDB();
+    if (t.reporter && t.reporter !== '匿名用户') {
+      pushNotice(t.reporter, 'replied', '你的反馈有答复了',
+        '#' + t.id + ' ' + t.title, { ticketId: t.id });
+    }
+    return send(res, 200, { ok: true, ticket: t });
   }
 
   /* ---- 单条工单更新：审核确认 / 派单 / 转派 / 状态流转 ---- */
@@ -1056,11 +1288,12 @@ async function handleRequest(req, res) {
 
     if (action === 'status') {
       const to = b.to;
-      const allow = ['accepted', 'repairing', 'verifying', 'done', 'returned'];
+      const allow = ['accepted', 'repairing', 'verifying', 'done', 'returned', 'processing', 'replied', 'closed'];
       if (allow.indexOf(to) < 0) return send(res, 400, { ok: false, error: '非法状态' });
       t.status = to;
       if (to === 'verifying' || to === 'done') t.finishNote = String(b.note || '').slice(0, 300);
-      const STN = { accepted:'接单', repairing:'维修中', verifying:'待验收', done:'已完成', returned:'已退回' };
+      const STN = { accepted:'接单', repairing:'维修中', verifying:'待验收', done:'已完成',
+                    returned:'已退回', processing:'处理中', replied:'已答复', closed:'已关闭' };
       t.log.push({ t: now(), k: STN[to], d: actor + ' ' + (b.note ? String(b.note).slice(0, 200) : STN[to]) });
 
       /* 报修人要知道进展：待验收 / 已完成都通知一声 */
