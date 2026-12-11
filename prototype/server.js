@@ -198,6 +198,16 @@ function readToken(req) {
   return m ? m[1].trim() : '';
 }
 
+/* 游客标识：浏览器本地生成的一串随机码，代表「这台设备上的这个人」。
+   成品站先不强制登录 —— 打开就能提交、附议、看自己的进度；
+   校方职能（审核派单 / 答复 / 看板管理）仍然要登录，那是内部操作。
+   将来接学校门户时，把这里换成统一身份认证即可，业务代码不用动。 */
+function readGuestKey(req) {
+  const h = req.headers['x-guest-key'] || req.headers['X-Guest-Key'] || '';
+  const k = String(h).trim();
+  return /^[A-Za-z0-9_-]{8,64}$/.test(k) ? k : '';
+}
+
 /* 账号对外视图：永远不带 salt / hash */
 function userView(u) {
   if (!u) return null;
@@ -253,6 +263,19 @@ function loginFailed(ip) {
   if (now() - r.t > 10 * 60 * 1000) { r.n = 0; r.t = now(); }
   r.n++;
   LOGIN_FAIL.set(ip, r);
+}
+
+/* 通用频次限制：同一个键在窗口期内超过上限就返回 true */
+const RATE = new Map();
+function tooMany(key, limit, windowMs) {
+  const r = RATE.get(key);
+  if (!r || now() - r.t > windowMs) {
+    RATE.set(key, { n: 1, t: now() });
+    if (RATE.size > 5000) RATE.clear();
+    return false;
+  }
+  r.n++;
+  return r.n > limit;
 }
 
 /* ---------------- 权限判定 ---------------- */
@@ -943,11 +966,17 @@ function pickWorker(cat) {
 /* 匿名脱敏：除提交者本人外，任何人都看不到真实身份 */
 function maskTicket(t, viewer) {
   const o = Object.assign({}, t);
-  if (o.anonymous && viewer !== o.reporter) {
+  const isSelf = !!viewer && (viewer === o.reporter || (o.guestKey && viewer === 'g:' + o.guestKey));
+  if (o.anonymous && !isSelf) {
     o.reporter = '匿名同学';
     o.reporterRole = 'student';
     o.masked = true;
+  } else if (!o.verified && !isSelf) {
+    /* 游客自填的名字没经过验证，对外统一显示「游客」，避免冒充 */
+    o.reporter = '游客';
+    o.reporterRole = o.reporterRole || 'student';
   }
+  delete o.guestKey;
   return o;
 }
 /* 前端已选好类型时，以用户选择为准（AI 只在没选时自己判断） */
@@ -967,8 +996,9 @@ function applyTypeHint(res, hint) {
 }
 
 /* 公开墙的单条视图：只暴露可以公开的字段 */
-function feedView(t, me) {
+function feedView(t, who) {
   const meta = TYPES[t.type] || TYPES.repair;
+  const mine = !!(who && (t.reporter === who || (t.guestKey && who === 'g:' + t.guestKey)));
   return {
     id: t.id, type: t.type, type_label: meta.name,
     title: t.title, desc: t.rawDesc, std: t.std,
@@ -978,10 +1008,11 @@ function feedView(t, me) {
     anonymous: !!t.anonymous,
     reporter: t.anonymous ? '匿名同学' : (t.reporterRole === 'teacher' ? '教师' : '同学'),
     supports: (t.supports || []).length,
-    supported: !!(me && (t.supports || []).indexOf(me.id) >= 0),
-    mine: !!(me && t.reporter === me.id),
+    supported: !!(who && (t.supports || []).indexOf(who) >= 0),
+    mine: mine,
     replies: (t.replies || []).map(r => ({ t: r.t, by: r.by, name: r.name, text: r.text })),
-    image: t.image,
+    /* 匿名反馈的照片不公开：只给提交人本人看 */
+    image: t.anonymous && !mine ? null : t.image,
     aiTags: t.aiTags || []
   };
 }
@@ -1050,12 +1081,31 @@ async function handleRequest(req, res) {
 
   if (p === '/api/logout') return send(res, 200, { ok: true });
 
-  /* ---- 未登录一律拒绝（公开接口除外） ---- */
-  const PUBLIC_API = ['/api/health', '/api/meta', '/api/feed'];
-  if (p.indexOf('/api/') === 0 && PUBLIC_API.indexOf(p) < 0 && !me) {
+  /* ---- 游客标识与公开接口 ---- */
+  const guestKey = readGuestKey(req);
+  req.guestKey = guestKey;
+
+  const PUBLIC_API = ['/api/health', '/api/meta', '/api/feed', '/api/stats', '/api/tickets/mine'];
+  const isPublic = PUBLIC_API.indexOf(p) >= 0
+    || (p === '/api/tickets' && req.method === 'POST')          // 免登录提交反馈
+    || (p === '/api/recognize' && req.method === 'POST')        // 免登录用 AI 整理描述
+    || /^\/api\/tickets\/[\w-]+\/support$/.test(p);             // 免登录附议
+
+  /* 免登录的写操作按 IP 限流：AI 识别和提交都要花成本，防止被脚本刷 */
+  if (isPublic && !me) {
+    const ip = (req.socket && req.socket.remoteAddress) || 'unknown';
+    if (p === '/api/recognize' && tooMany('ai:' + ip, 40, 3600 * 1000)) {
+      return send(res, 429, { ok: false, error: '识别请求过于频繁（每小时 40 次），请稍后再试' });
+    }
+    if (p === '/api/tickets' && tooMany('post:' + ip, 20, 3600 * 1000)) {
+      return send(res, 429, { ok: false, error: '提交过于频繁（每小时 20 条），请稍后再试' });
+    }
+  }
+
+  if (p.indexOf('/api/') === 0 && !isPublic && !me) {
     return send(res, 401, {
       ok: false, code: 'UNAUTHORIZED',
-      error: '请先登录（登录状态已过期的话，重新登录一次即可）'
+      error: '这项操作需要校方账号登录'
     });
   }
 
@@ -1326,6 +1376,13 @@ async function handleRequest(req, res) {
   if (p === '/api/tickets' && req.method === 'POST') {
     try {
       const b = JSON.parse((await readBody(req)) || '{}');
+      /* 没登录也允许提交，但必须带游客标识，否则「我的反馈」就查不到自己的记录 */
+      if (!me && !guestKey) {
+        return send(res, 400, {
+          ok: false,
+          error: '浏览器没有开启本地存储，无法记录你的反馈。请关闭无痕模式后重试，或登录后提交'
+        });
+      }
       const r = b.result || {};
       const type = TYPES[r.type] ? r.type : (TYPES[b.type] ? b.type : 'repair');
       const mode = TYPES[type].mode;
@@ -1336,6 +1393,12 @@ async function handleRequest(req, res) {
       const deptHandler = mode === 'reply'
         ? DEPT_STAFF.find(x => x.dept === TYPES[type].dept && x.onDuty)
         : null;
+      /* 已登录 → 身份来自令牌，可信；未登录 → 游客自填，标记未验证 */
+      const guestName = String(b.guestName || '').trim().slice(0, 40) || '游客';
+      const reporter = me ? me.id : guestName;
+      const reporterRole = me
+        ? (me.role === 'teacher' ? 'teacher' : (me.role === 'student' ? 'student' : 'staff'))
+        : (b.role === 'teacher' ? 'teacher' : 'student');
       const t = {
         id: newId(),
         type,
@@ -1351,9 +1414,10 @@ async function handleRequest(req, res) {
         locRaw: String(b.location || '').slice(0, 80),
         rawDesc: String(b.desc || '').slice(0, 500) || '（无文字描述）',
         std: String(r.description || r.title || '').slice(0, 400),
-        /* 提交人只来自令牌：请求体里写什么都不作数 */
-        reporter: me.id,
-        reporterRole: me.role === 'teacher' ? 'teacher' : (me.role === 'student' ? 'student' : 'staff'),
+        reporter,
+        reporterRole,
+        verified: !!me,
+        guestKey: me ? null : guestKey,
         anonymous,
         visibility,
         image: imgPath,
@@ -1366,8 +1430,8 @@ async function handleRequest(req, res) {
         replies: [],
         supports: [],
         trace: [],
-        log: [{ t: now(), k: '提交', d: (me.role === 'teacher' ? '教师 ' : '学生 ') +
-          (anonymous ? '匿名' : me.id) + ' 提交' + TYPES[type].name }],
+        log: [{ t: now(), k: '提交', d: (reporterRole === 'teacher' ? '教师' : '学生') +
+          (anonymous ? '（匿名）' : '') + ' 提交' + TYPES[type].name }],
         finishNote: '',
         created: now()
       };
@@ -1398,6 +1462,67 @@ async function handleRequest(req, res) {
     }
   }
 
+  /* ---- 我的反馈（游客）：按浏览器本地标识查自己的提交记录 ---- */
+  if (p === '/api/tickets/mine' && req.method === 'GET') {
+    if (!guestKey) return send(res, 200, { ok: true, tickets: [] });
+    const list = DB.tickets.filter(t => t.guestKey === guestKey)
+      .sort((a, b) => b.created - a.created);
+    return send(res, 200, { ok: true, tickets: list.map(t => maskTicket(t, 'g:' + guestKey)) });
+  }
+
+  /* ---- 公开统计：只给汇总数字，不含任何个人信息 ---- */
+  if (p === '/api/stats') {
+    /* 巡检工单是系统按维保计划自动生成的，不计入师生反馈的统计口径 */
+    const all = DB.tickets.filter(t => t.status !== 'merged' && t.kind !== 'inspect' && t.reporter !== 'system');
+    const byType = {}, byStatus = {}, byDept = {};
+    TYPE_SET.forEach(k => { byType[k] = 0; });
+    all.forEach(t => {
+      if (TYPES[t.type]) byType[t.type] = (byType[t.type] || 0) + 1;
+      byStatus[t.status] = (byStatus[t.status] || 0) + 1;
+      const d = t.dept || (TYPES[t.type] && TYPES[t.type].dept) || '其他';
+      byDept[d] = (byDept[d] || 0) + 1;
+    });
+    /* 答复率：答复线里已答复/已关闭的比例 */
+    const replyLine = all.filter(t => (t.mode || (TYPES[t.type] && TYPES[t.type].mode)) === 'reply');
+    const replied = replyLine.filter(t => ['replied', 'closed'].indexOf(t.status) >= 0);
+    /* 平均首次响应：提交到第一条答复（答复线）或提交到接单（派工线） */
+    const spans = [];
+    all.forEach(t => {
+      const first = (t.replies && t.replies[0] && t.replies[0].t)
+        || (t.log || []).find(l => l.k === '接单' || l.k === '已答复' || l.k === '答复并关闭');
+      const at = first && (first.t || first.t === 0 ? first.t : null);
+      if (at && at > t.created) spans.push(at - t.created);
+    });
+    const avgResp = spans.length ? Math.round(spans.reduce((a, b) => a + b, 0) / spans.length / 60000) : null;
+    /* 近 7 天每日提交量 */
+    const days = [];
+    for (let i = 6; i >= 0; i--) {
+      const d0 = new Date(); d0.setHours(0, 0, 0, 0);
+      const start = d0.getTime() - i * 86400000, end = start + 86400000;
+      days.push({
+        d: new Date(start).toISOString().slice(5, 10),
+        n: DB.tickets.filter(t => t.created >= start && t.created < end &&
+          t.kind !== 'inspect' && t.reporter !== 'system').length
+      });
+    }
+    const hot = all.slice().sort((a, b) => (b.supports || []).length - (a.supports || []).length)
+      .filter(t => (t.supports || []).length > 0).slice(0, 5)
+      .map(t => ({ id: t.id, title: t.title, type: t.type, supports: t.supports.length }));
+    return send(res, 200, {
+      ok: true,
+      total: all.length,
+      effective: all.length,
+      open: all.filter(t => ['pending', 'assigned', 'accepted', 'repairing', 'processing'].indexOf(t.status) >= 0).length,
+      closed: all.filter(t => ['done', 'closed', 'replied', 'rejected'].indexOf(t.status) >= 0).length,
+      by_type: byType, by_status: byStatus, by_dept: byDept,
+      reply_total: replyLine.length, reply_done: replied.length,
+      reply_rate: replyLine.length ? Math.round(replied.length / replyLine.length * 100) : null,
+      avg_response_min: avgResp,
+      support_total: all.reduce((a, t) => a + (t.supports || []).length, 0),
+      days, hot
+    });
+  }
+
   /* ---- 反馈列表：先按身份裁掉无权看的，再按条件筛 ---- */
   if (p === '/api/tickets' && req.method === 'GET') {
     const status = url.searchParams.get('status');
@@ -1417,7 +1542,9 @@ async function handleRequest(req, res) {
   if (p === '/api/feed' && req.method === 'GET') {
     const type = url.searchParams.get('type');
     const only = url.searchParams.get('status');
-    let list = DB.tickets.filter(t => t.visibility !== 'private' && t.status !== 'merged');
+    /* 系统自动生成的巡检工单不属于师生反馈，不上公开墙 */
+    let list = DB.tickets.filter(t => t.visibility !== 'private' && t.status !== 'merged' &&
+      t.kind !== 'inspect' && t.reporter !== 'system');
     if (type && TYPES[type]) list = list.filter(t => t.type === type);
     if (only === 'replied') list = list.filter(t => ['replied', 'closed', 'done'].indexOf(t.status) >= 0);
     if (only === 'open') list = list.filter(t => ['pending', 'accepted', 'processing', 'assigned', 'repairing'].indexOf(t.status) >= 0);
@@ -1426,7 +1553,7 @@ async function handleRequest(req, res) {
     TYPE_SET.forEach(k => { summary[k] = DB.tickets.filter(t => t.type === k && t.visibility !== 'private').length; });
     return send(res, 200, {
       ok: true, types: TYPES, summary,
-      items: list.slice(0, 100).map(t => feedView(t, me))
+      items: list.slice(0, 100).map(t => feedView(t, me ? me.id : (guestKey ? 'g:' + guestKey : '')))
     });
   }
 
@@ -1436,10 +1563,13 @@ async function handleRequest(req, res) {
     const t = DB.tickets.find(x => x.id === msup[1]);
     if (!t) return send(res, 404, { ok: false, error: '反馈不存在' });
     let b; try { b = JSON.parse((await readBody(req)) || '{}'); } catch (e) { b = {}; }
-    /* 附议人身份来自令牌，不能自称 */
-    const u = me.id;
+    /* 附议人身份：登录用户来自令牌，游客来自本地标识，都不能自称 */
+    const u = me ? me.id : (guestKey ? 'g:' + guestKey : '');
+    if (!u) return send(res, 400, { ok: false, error: '浏览器没有开启本地存储，无法记录附议' });
     if (t.visibility === 'private') return send(res, 400, { ok: false, error: '这条反馈仅提交人可见，不能附议' });
-    if (t.reporter === u) return send(res, 400, { ok: false, error: '这是你自己提交的反馈' });
+    /* 自己的不能附议：登录用户比学号，游客比设备标识 */
+    const isOwn = me ? (t.reporter === me.id) : (!!t.guestKey && t.guestKey === guestKey);
+    if (isOwn) return send(res, 400, { ok: false, error: '这是你自己提交的反馈' });
     t.supports = t.supports || [];
     const i = t.supports.indexOf(u);
     if (i >= 0) t.supports.splice(i, 1); else t.supports.push(u);
@@ -1470,7 +1600,7 @@ async function handleRequest(req, res) {
     t.status = close ? 'closed' : 'replied';
     t.log.push({ t: now(), k: close ? '答复并关闭' : '已答复', d: actor + '：' + text.slice(0, 120) });
     saveDB();
-    if (t.reporter && t.reporter !== '匿名用户') {
+    if (t.verified && t.reporter) {
       pushNotice(t.reporter, 'replied', '你的反馈有答复了',
         '#' + t.id + ' ' + t.title, { ticketId: t.id });
     }
@@ -1570,7 +1700,7 @@ async function handleRequest(req, res) {
       t.log.push({ t: now(), k: STN[to], d: actor + ' ' + (b.note ? String(b.note).slice(0, 200) : STN[to]) });
 
       /* 报修人要知道进展：待验收 / 已完成都通知一声 */
-      if ((to === 'verifying' || to === 'done') && t.reporter && t.reporter !== 'system') {
+      if ((to === 'verifying' || to === 'done') && t.verified && t.reporter) {
         pushNotice(t.reporter, to === 'done' ? 'done' : 'verifying',
           to === 'done' ? '你的报修已完成' : '你的报修已维修，待你验收',
           '#' + t.id + ' ' + t.title + ' · ' + t.loc + (t.finishNote ? '（' + t.finishNote + '）' : ''),
@@ -1595,9 +1725,18 @@ async function handleRequest(req, res) {
     return send(res, 400, { ok: false, error: '未知操作' });
   }
 
-  /* ---- 上传的工单图片 ---- */
+  /* ---- 上传的反馈照片 ----
+     匿名反馈的照片只给提交人本人看：其他人即便知道文件名也拿不到，
+     这样「匿名」才是真的匿名，而不是把姓名藏起来、照片还挂在公网。 */
   if (p.indexOf('/uploads/') === 0) {
-    const f = path.join(UPLOAD_DIR, path.basename(p));
+    const base = path.basename(p);
+    const owner = DB.tickets.find(t => t.image === '/uploads/' + base);
+    if (owner && owner.anonymous) {
+      const k = url.searchParams.get('k') || '';
+      const isOwner = (me && me.id === owner.reporter) || (k && owner.guestKey && k === owner.guestKey);
+      if (!isOwner) { res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('403 该照片仅提交人可见'); }
+    }
+    const f = path.join(UPLOAD_DIR, base);
     return fs.readFile(f, (err, data) => {
       if (err) { res.writeHead(404); return res.end('404'); }
       res.writeHead(200, { 'Content-Type': MIME[path.extname(f).toLowerCase()] || 'application/octet-stream',

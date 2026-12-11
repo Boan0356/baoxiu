@@ -54,13 +54,23 @@ async function waitJson(url, tries = 40) {
     await send('Page.enable');
 
     await send('Page.navigate', { url: BASE });
-    await sleep(2200);
+    await sleep(2400);
+
+    console.log('--- 0. 访客直接可用 ---');
+    check('打开就是反馈页', await ev("!!document.querySelector('.type-card')"));
+    check('访客能看到导航', await ev("!!document.querySelector('.topbar .nav')"));
+    check('访客有公开墙入口', await ev("Array.from(document.querySelectorAll('.nav button')).some(b=>b.textContent.indexOf('公开墙')>=0)"));
+    check('访客没有校方菜单', await ev("!Array.from(document.querySelectorAll('.nav button')).some(b=>b.textContent.indexOf('审核派单')>=0)"));
+    check('顶栏有校徽', await ev("!!document.querySelector('.brand img.logo')"));
 
     console.log('--- 1. 登录页 ---');
+    await send('Page.navigate', { url: BASE + '/?view=login' });
+    await sleep(2200);
     check('渲染出登录卡片', await ev("!!document.querySelector('.login-card')"));
     check('有密码输入框', await ev("!!document.querySelector('#loginPass')"));
     check('身份含部门处理人', await ev("!!document.querySelector('[data-role=\"dept\"]')"));
-    check('未登录看不到导航', await ev("!document.querySelector('.topbar')"));
+    check('登录页有校徽', await ev("!!document.querySelector('.login-emblem')"));
+    check('有访客直接入口', await ev("!!document.querySelector('[data-act=\"go\"][data-view=\"report\"]')"));
 
     const fill = async (sel, val) => {
       await ev(`(function(){var e=document.querySelector('${sel}');e.value=${JSON.stringify(val)};` +
@@ -112,10 +122,12 @@ async function waitJson(url, tries = 40) {
 
     console.log('--- 6. 退出与部门登录 ---');
     await click('[data-act="logout"]');
-    await sleep(900);
-    check('退出后回到登录页', await ev("!!document.querySelector('.login-card')"));
+    await sleep(1200);
+    check('退出后回到访客反馈页', await ev("!!document.querySelector('.type-card') && !document.querySelector('.login-card')"));
     check('退出后清掉令牌', !(await ev("localStorage.getItem('campusrepair.session')")));
 
+    await click('[data-act="go"][data-view="login"]');
+    await sleep(700);
     await click('[data-role="dept"]');
     await fill('#loginId', 'C01');
     await fill('#loginPass', '123456');
@@ -128,7 +140,9 @@ async function waitJson(url, tries = 40) {
 
     console.log('--- 7. 后勤登录 ---');
     await click('[data-act="logout"]');
-    await sleep(900);
+    await sleep(1200);
+    await click('[data-act="go"][data-view="login"]');
+    await sleep(700);
     await click('[data-role="admin"]');
     await fill('#loginId', 'ADM');
     await fill('#loginPass', 'admin123');

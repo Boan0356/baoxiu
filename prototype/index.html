@@ -3,22 +3,25 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#1d4ed8">
-<title>校园报修 CampusRepair · 网站</title>
+<link rel="icon" type="image/png" href="/assets/school-logo.png">
+<meta name="theme-color" content="#E83143">
+<title>校园问题反馈 · 中国人民大学附属中学</title>
 <style>
 :root{
-  --bg:#eef2f7; --panel:#ffffff; --panel2:#f8fafc;
-  --ink:#0f172a; --ink2:#475569; --ink3:#94a3b8;
-  --line:#e2e8f0; --line2:#cbd5e1;
-  --brand:#1d4ed8; --brand2:#2563eb; --brand-soft:#eff6ff;
-  --red:#dc2626; --red-soft:#fef2f2;
-  --orange:#ea580c; --orange-soft:#fff7ed;
-  --amber:#d97706; --amber-soft:#fffbeb;
-  --green:#16a34a; --green-soft:#f0fdf4;
-  --cyan:#0891b2; --violet:#7c3aed; --brown:#a16207;
-  --shadow-sm:0 1px 2px rgba(15,23,42,.06);
-  --shadow:0 4px 16px rgba(15,23,42,.08);
-  --shadow-lg:0 18px 50px rgba(15,23,42,.18);
+  /* 主色取自人大附中校色 #E83143，整站只做深浅变化，不引入第二种彩色 */
+  --bg:#F7F4F4; --panel:#ffffff; --panel2:#FAF8F8;
+  --ink:#1C1517; --ink2:#5B5257; --ink3:#A8A29E;
+  --line:#EDE7E8; --line2:#DCD3D5;
+  --brand:#E83143; --brand-deep:#B01F2C; --brand-dark:#8E1A25;
+  --brand2:#B01F2C; --brand-soft:#FDEDEF; --brand-line:#F5C8CD;
+  --red:#A8161F; --red-soft:#FDEDEE;
+  --orange:#B45309; --orange-soft:#FDF4EC;
+  --amber:#B45309; --amber-soft:#FDF7EC;
+  --green:#15803D; --green-soft:#F1F8F2;
+  --cyan:#B45309; --violet:#6B5B60; --brown:#8A5A16;
+  --shadow-sm:0 1px 2px rgba(28,21,23,.06);
+  --shadow:0 4px 16px rgba(28,21,23,.08);
+  --shadow-lg:0 18px 50px rgba(28,21,23,.18);
   --r:10px; --r-lg:14px;
 }
 *{box-sizing:border-box}
@@ -31,33 +34,40 @@ body{
 }
 button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;font-size:inherit}
 input,textarea,select{font-family:inherit;font-size:inherit;color:inherit}
-a{color:var(--brand)}
+a{color:var(--brand-deep)}
 ::-webkit-scrollbar{width:8px;height:8px}
-::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:8px}
+::-webkit-scrollbar-thumb{background:#DCD3D5;border-radius:8px}
 ::-webkit-scrollbar-track{background:transparent}
 
 /* ---------------- 登录 ---------------- */
 .login-wrap{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;
   padding:24px 18px;background:
-    radial-gradient(900px 500px at 12% -8%, #dbeafe 0%, transparent 62%),
-    radial-gradient(760px 460px at 92% 6%, #cffafe 0%, transparent 58%),
+    radial-gradient(900px 500px at 12% -8%, #FBDFE2 0%, transparent 62%),
+    radial-gradient(760px 460px at 92% 6%, #FCE8E9 0%, transparent 58%),
     var(--bg);}
 .login-card{width:100%;max-width:430px;background:var(--panel);border:1px solid var(--line);
   border-radius:20px;box-shadow:var(--shadow-lg);overflow:hidden}
-.login-top{padding:26px 26px 20px;border-bottom:1px solid var(--line);
-  background:linear-gradient(150deg,#ffffff 0%,#f8fbff 100%)}
-.login-logo{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#1d4ed8,#0891b2);
-  display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(29,78,216,.28);margin-bottom:14px}
-.login-top h1{margin:0;font-size:21px;letter-spacing:-.01em}
-.login-top p{margin:6px 0 0;color:var(--ink2);font-size:13px}
+.login-top{padding:28px 26px 22px;border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg,#ffffff 0%,#fdf8f8 100%)}
+.login-top.center{text-align:center}
+/* 校徽原图直接使用：不裁切、不调色、不加滤镜 */
+.login-emblem{width:86px;height:86px;display:block;margin:0 auto 12px}
+.login-logo{width:44px;height:44px;border-radius:12px;background:var(--brand);
+  display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(176,31,44,.22);margin-bottom:14px}
+.login-top h1{margin:0;font-size:22px;letter-spacing:.01em}
+.login-top p{margin:7px 0 0;color:var(--ink2);font-size:12.5px}
+.or{display:flex;align-items:center;gap:10px;margin:18px 0 14px;color:var(--ink3);font-size:12px}
+.or:before,.or:after{content:"";flex:1;height:1px;background:var(--line)}
+.demo-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:12px;
+  font-size:12px;color:var(--ink3)}
 .role-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 .role-btn{display:flex;align-items:center;gap:9px;padding:11px 12px;border-radius:10px;
   border:1px solid var(--line2);background:#fff;text-align:left;transition:.15s}
-.role-btn:hover{border-color:#94a3b8;background:var(--panel2)}
-.role-btn.on{border-color:var(--brand);background:var(--brand-soft);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
-.role-btn .ic{width:28px;height:28px;border-radius:8px;background:#f1f5f9;display:flex;
+.role-btn:hover{border-color:#A8A29E;background:var(--panel2)}
+.role-btn.on{border-color:var(--brand);background:var(--brand-soft);box-shadow:0 0 0 3px rgba(176,31,44,.10)}
+.role-btn .ic{width:28px;height:28px;border-radius:8px;background:#F5F1F2;display:flex;
   align-items:center;justify-content:center;flex-shrink:0}
-.role-btn.on .ic{background:#dbeafe}
+.role-btn.on .ic{background:#FBDFE2}
 .role-btn b{display:block;font-size:13.5px;line-height:1.3}
 .role-btn small{color:var(--ink3);font-size:11px}
 .login-body{padding:18px 26px 24px}
@@ -68,8 +78,10 @@ a{color:var(--brand)}
 .topbar{position:sticky;top:0;z-index:60;background:rgba(255,255,255,.94);backdrop-filter:blur(12px);
   border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px;padding:0 20px;height:58px}
 .brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:15.5px;white-space:nowrap}
-.brand .logo{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#1d4ed8,#0891b2);
-  display:flex;align-items:center;justify-content:center}
+.brand .logo{width:38px;height:38px;flex:none;display:block;object-fit:contain}
+.brand .bt{display:flex;flex-direction:column;line-height:1.15}
+.brand .bt b{font-size:15.5px;letter-spacing:.02em}
+.brand .bt span{font-size:11px;font-weight:500;color:var(--ink3);letter-spacing:.04em}
 .brand small{font-weight:500;font-size:10.5px;color:var(--ink3);border:1px solid var(--line);
   padding:1px 7px;border-radius:20px}
 .nav{display:flex;gap:3px;flex:1;overflow-x:auto;scrollbar-width:none}
@@ -77,7 +89,7 @@ a{color:var(--brand)}
 .nav button{padding:7px 13px;border-radius:8px;color:var(--ink2);font-weight:550;white-space:nowrap;
   display:flex;align-items:center;gap:6px;transition:.15s;font-size:13.5px}
 .nav button:hover{background:var(--panel2);color:var(--ink)}
-.nav button.on{background:var(--brand);color:#fff;box-shadow:0 2px 10px rgba(29,78,216,.26)}
+.nav button.on{background:var(--brand);color:#fff;box-shadow:0 2px 10px rgba(176,31,44,.22)}
 .nav .badge{background:var(--red);color:#fff;border-radius:20px;font-size:10px;min-width:16px;height:16px;
   display:inline-flex;align-items:center;justify-content:center;padding:0 4px;font-weight:700}
 .nav button.on .badge{background:rgba(255,255,255,.3)}
@@ -87,28 +99,28 @@ a{color:var(--brand)}
 .mode-dot.mock i{background:var(--amber)}
 /* 后端连接指示灯 */
 .net{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--ink3);
-  padding:2.5px 8px;border-radius:20px;border:1px solid var(--line);background:#f8fafc;white-space:nowrap}
-.net i{width:6px;height:6px;border-radius:50%;background:#16a34a;display:block;flex-shrink:0}
-.net.off{color:#b91c1c;border-color:#fecaca;background:#fef2f2}
-.net.off i{background:#dc2626;box-shadow:0 0 0 3px rgba(220,38,38,.14)}
-.net.wait i{background:#94a3b8}
+  padding:2.5px 8px;border-radius:20px;border:1px solid var(--line);background:#FAF8F8;white-space:nowrap}
+.net i{width:6px;height:6px;border-radius:50%;background:#15803D;display:block;flex-shrink:0}
+.net.off{color:#b91c1c;border-color:#F3C6CB;background:#FDEDEE}
+.net.off i{background:#A8161F;box-shadow:0 0 0 3px rgba(220,38,38,.14)}
+.net.wait i{background:#A8A29E}
 /* 误用 file:// 打开时的全屏引导 */
-.file-guard{max-width:640px;margin:9vh auto;padding:32px 34px;background:#fff;border:1px solid #e2e8f0;
-  border-radius:16px;box-shadow:0 12px 40px rgba(15,23,42,.08);font-size:14px;line-height:1.75;color:#334155}
+.file-guard{max-width:640px;margin:9vh auto;padding:32px 34px;background:#fff;border:1px solid #EDE7E8;
+  border-radius:16px;box-shadow:0 12px 40px rgba(28,21,23,.08);font-size:14px;line-height:1.75;color:#334155}
 .file-guard h1{font-size:20px;margin:0 0 14px;color:#b91c1c}
 .file-guard p{margin:0 0 12px}
 .file-guard b{color:#b91c1c}
-.file-guard code{background:#f1f5f9;padding:1px 6px;border-radius:5px;font-size:13px;color:#0f172a}
-.file-guard pre{margin:10px 0;padding:12px 14px;background:#0f172a;color:#e2e8f0;border-radius:9px;
+.file-guard code{background:#F5F1F2;padding:1px 6px;border-radius:5px;font-size:13px;color:#1C1517}
+.file-guard pre{margin:10px 0;padding:12px 14px;background:#1C1517;color:#EDE7E8;border-radius:9px;
   font-size:13.5px;overflow-x:auto;user-select:all;cursor:copy}
-.file-guard .tip{font-size:12.5px;color:#94a3b8;margin-top:18px}
+.file-guard .tip{font-size:12.5px;color:#A8A29E;margin-top:18px}
 .avatar{width:30px;height:30px;border-radius:9px;background:#e0e7ff;color:#3730a3;font-weight:700;
   display:flex;align-items:center;justify-content:center;font-size:12.5px}
 .user-meta{line-height:1.25}
 .user-meta b{font-size:12.5px;display:block}
 .user-meta small{font-size:10.5px;color:var(--ink3)}
 
-main{padding:20px;max-width:1440px;margin:0 auto}
+main{padding:20px 20px 40px;max-width:1200px;margin:0 auto}
 .page-h{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:16px;flex-wrap:wrap}
 .page-h h2{margin:0;font-size:19px;letter-spacing:-.01em}
 .page-h p{margin:3px 0 0;color:var(--ink3);font-size:12.5px}
@@ -131,13 +143,13 @@ hr.sep{border:none;border-top:1px solid var(--line);margin:15px 0}
 
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:8px 15px;border-radius:8px;
   font-weight:600;font-size:13px;border:1px solid var(--line2);background:#fff;color:var(--ink);transition:.15s;white-space:nowrap}
-.btn:hover{background:var(--panel2);border-color:#94a3b8}
+.btn:hover{background:var(--panel2);border-color:#A8A29E}
 .btn:disabled{opacity:.45;cursor:not-allowed}
-.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff;box-shadow:0 2px 10px rgba(29,78,216,.22)}
-.btn.pri:hover{background:#1e40af;border-color:#1e40af}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff;box-shadow:0 2px 10px rgba(176,31,44,.20)}
+.btn.pri:hover{background:var(--brand-deep);border-color:var(--brand-deep)}
 .btn.ok{background:var(--green);border-color:var(--green);color:#fff}
 .btn.ok:hover{background:#15803d;border-color:#15803d}
-.btn.danger{color:var(--red);border-color:#fecaca;background:var(--red-soft)}
+.btn.danger{color:var(--red);border-color:#F3C6CB;background:var(--red-soft)}
 .btn.danger:hover{background:#fee2e2;border-color:#fca5a5}
 .btn.ghost{border-color:transparent;background:transparent;color:var(--ink2)}
 .btn.ghost:hover{background:var(--panel2)}
@@ -146,13 +158,13 @@ hr.sep{border:none;border-top:1px solid var(--line);margin:15px 0}
 
 .tag{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:20px;
   font-size:11.5px;font-weight:600;line-height:1.7;white-space:nowrap}
-.tag.cat{background:#f1f5f9;color:var(--ink2);border:1px solid var(--line)}
+.tag.cat{background:#F5F1F2;color:var(--ink2);border:1px solid var(--line)}
 .tag.soft{background:var(--panel2);color:var(--ink2);border:1px solid var(--line)}
 .pri{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:6px;font-size:11.5px;font-weight:700}
-.pri.urgent{background:var(--red-soft);color:var(--red);border:1px solid #fecaca}
-.pri.high{background:var(--orange-soft);color:var(--orange);border:1px solid #fed7aa}
+.pri.urgent{background:var(--red-soft);color:var(--red);border:1px solid #F3C6CB}
+.pri.high{background:var(--orange-soft);color:var(--orange);border:1px solid #EFD6B8}
 .pri.normal{background:var(--panel2);color:var(--ink2);border:1px solid var(--line)}
-.pri.tbd{background:#f5f3ff;color:var(--violet);border:1px solid #ddd6fe}
+.pri.tbd{background:#F5F1F2;color:var(--violet);border:1px solid #DDD3D6}
 .st{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;white-space:nowrap}
 .st i{width:7px;height:7px;border-radius:50%;display:block}
 
@@ -177,11 +189,11 @@ textarea.input{resize:vertical;line-height:1.6}
 .type-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
 .type-card{display:flex;flex-direction:column;gap:5px;padding:14px 13px;border-radius:12px;
   border:1px solid var(--line);background:var(--panel);text-align:left;transition:.16s;cursor:pointer}
-.type-card:hover{border-color:#94a3b8;box-shadow:var(--shadow-sm);transform:translateY(-1px)}
-.type-card.on{border-color:var(--brand);background:var(--brand-soft);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
-.type-card .ti{width:30px;height:30px;border-radius:9px;background:#f1f5f9;display:flex;
+.type-card:hover{border-color:#A8A29E;box-shadow:var(--shadow-sm);transform:translateY(-1px)}
+.type-card.on{border-color:var(--brand);background:var(--brand-soft);box-shadow:0 0 0 3px rgba(176,31,44,.10)}
+.type-card .ti{width:30px;height:30px;border-radius:9px;background:#F5F1F2;display:flex;
   align-items:center;justify-content:center;margin-bottom:3px}
-.type-card.on .ti{background:#dbeafe}
+.type-card.on .ti{background:#FBDFE2}
 .type-card b{font-size:13.5px}
 .type-card small{font-size:11px;color:var(--ink3);line-height:1.5}
 .type-card .tm{margin-top:5px;font-size:10.5px;font-weight:700;color:var(--ink3);letter-spacing:.02em}
@@ -192,7 +204,7 @@ textarea.input{resize:vertical;line-height:1.6}
 .opt-row{display:flex;gap:8px;flex-wrap:wrap}
 .opt{display:flex;align-items:center;gap:7px;padding:9px 11px;border-radius:10px;
   border:1px solid var(--line);background:var(--panel2);font-size:12.5px;cursor:pointer;transition:.15s}
-.opt:hover{border-color:#94a3b8}
+.opt:hover{border-color:#A8A29E}
 .opt.on{border-color:var(--brand);background:var(--brand-soft);color:var(--brand);font-weight:600}
 .opt small{display:block;font-size:10.5px;color:var(--ink3);font-weight:400}
 .opt.on small{color:var(--brand)}
@@ -204,11 +216,11 @@ textarea.input{resize:vertical;line-height:1.6}
 .feed-item h4{margin:0 0 5px;font-size:14px;line-height:1.5}
 .feed-item p{margin:0;font-size:12.5px;color:var(--ink2);line-height:1.7}
 .feed-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:11.5px;color:var(--ink3)}
-.feed-reply{margin-top:9px;padding:9px 11px;border-radius:9px;background:var(--brand-soft);
-  border-left:3px solid var(--brand);font-size:12.5px;line-height:1.7}
-.feed-reply b{color:var(--brand)}
-.sup-btn{padding:4px 10px;border-radius:20px;border:1px solid var(--line);background:var(--panel);
-  font-size:11.5px;color:var(--ink2);cursor:pointer}
+.feed-reply{margin-top:9px;padding:9px 11px;border-radius:9px;background:var(--panel2);
+  border-left:3px solid var(--brand);font-size:12.5px;line-height:1.7;color:var(--ink2)}
+.feed-reply b{color:var(--brand-deep)}
+.sup-btn{padding:4px 11px;border-radius:20px;border:1px solid var(--line2);background:var(--panel);
+  font-size:11.5px;color:var(--ink2);cursor:pointer;transition:.15s}
 .sup-btn:hover{border-color:var(--brand);color:var(--brand)}
 .sup-btn.on{background:var(--brand-soft);border-color:var(--brand);color:var(--brand);font-weight:600}
 
@@ -216,7 +228,7 @@ textarea.input{resize:vertical;line-height:1.6}
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;
   padding:26px 16px;text-align:center;transition:.18s;cursor:pointer}
 .drop:hover,.drop.over{border-color:var(--brand2);background:var(--brand-soft)}
-.drop.has{padding:0;border-style:solid;overflow:hidden;background:#0f172a}
+.drop.has{padding:0;border-style:solid;overflow:hidden;background:#1C1517}
 .drop img{width:100%;max-height:300px;object-fit:contain;display:block}
 .drop .dt{font-weight:600;font-size:13.5px}
 .drop .ds{font-size:11.5px;color:var(--ink3)}
@@ -227,10 +239,10 @@ textarea.input{resize:vertical;line-height:1.6}
 .step i{width:16px;height:16px;border-radius:50%;border:1.5px solid currentColor;display:flex;
   align-items:center;justify-content:center;font-size:9px;flex-shrink:0}
 .conf{height:7px;border-radius:20px;background:#eef2f7;overflow:hidden;margin-top:6px}
-.conf i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#f59e0b,#16a34a)}
+.conf i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#f59e0b,#15803D)}
 .warn{display:block;padding:10px 12px;border-radius:9px;font-size:12.5px;line-height:1.75;
   background:var(--amber-soft);border:1px solid #fde68a;color:#92400e}
-.warn.red{background:var(--red-soft);border-color:#fecaca;color:#991b1b}
+.warn.red{background:var(--red-soft);border-color:#F3C6CB;color:#991b1b}
 .warn.blue{background:var(--brand-soft);border-color:#bfdbfe;color:#1e40af}
 .kv{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:12.5px;border-bottom:1px dashed var(--line)}
 .kv:last-child{border-bottom:none}
@@ -249,7 +261,7 @@ textarea.input{resize:vertical;line-height:1.6}
 .qitem .qm{font-size:11.5px;color:var(--ink3);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .tk{display:flex;gap:13px;padding:13px 0;border-bottom:1px solid var(--line)}
 .tk:last-child{border-bottom:none}
-.tk .thumb{width:54px;height:54px;border-radius:9px;background:#e2e8f0;flex-shrink:0;overflow:hidden;
+.tk .thumb{width:54px;height:54px;border-radius:9px;background:#EDE7E8;flex-shrink:0;overflow:hidden;
   display:flex;align-items:center;justify-content:center}
 .tk .thumb img{width:100%;height:100%;object-fit:cover}
 .tk .body{flex:1;min-width:0}
@@ -269,13 +281,30 @@ textarea.input{resize:vertical;line-height:1.6}
 .stat .sl{font-size:11.5px;color:var(--ink3);display:flex;align-items:center;gap:6px}
 .stat .sv{font-size:25px;font-weight:700;letter-spacing:-.02em;line-height:1.25;margin-top:3px}
 .stat .sd{font-size:11.5px;color:var(--ink3)}
+.chart-cols{display:flex;align-items:stretch;gap:10px;height:168px;padding-top:4px}
+.chart-cols .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;min-width:0}
+.chart-cols .v{font-size:11.5px;font-weight:600;color:var(--ink2);line-height:1}
+.chart-cols .bb{flex:1;width:100%;max-width:38px;display:flex;align-items:flex-end;
+  background:var(--panel2);border-radius:6px;overflow:hidden}
+.chart-cols .bb i{display:block;width:100%;background:var(--brand);border-radius:6px;min-height:4px}
+.chart-cols .d{font-size:10.5px;color:var(--ink3);line-height:1;white-space:nowrap}
+.big-num{font-size:34px;font-weight:700;letter-spacing:-.02em;color:var(--brand-deep);line-height:1.1}
+.feed-row{display:flex;gap:12px;align-items:center;justify-content:space-between;
+  padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.feed-row:last-child{border-bottom:none}
+.feed-row:hover .fr-t{color:var(--brand-deep)}
+.fr-main{min-width:0}
+.fr-t{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fr-m{display:flex;gap:8px;align-items:center;font-size:11.5px;color:var(--ink3);margin-top:3px;flex-wrap:wrap}
+.fr-side{display:flex;flex-direction:column;align-items:flex-end;gap:3px;white-space:nowrap}
+.fr-side .sup{font-size:11px;color:var(--brand-deep)}
 .bars{display:flex;flex-direction:column;gap:9px}
 .bar-row{display:grid;grid-template-columns:82px 1fr 46px;gap:10px;align-items:center;font-size:12px}
-.bar{height:8px;border-radius:20px;background:#eef2f7;overflow:hidden}
+.bar{height:8px;border-radius:20px;background:#F2EDED;overflow:hidden}
 .bar i{display:block;height:100%;border-radius:20px;background:var(--brand2)}
 
 /* ---------------- 弹窗 / 提示 ---------------- */
-.mask{position:fixed;inset:0;z-index:200;background:rgba(15,23,42,.5);backdrop-filter:blur(3px);
+.mask{position:fixed;inset:0;z-index:200;background:rgba(28,21,23,.5);backdrop-filter:blur(3px);
   display:flex;align-items:center;justify-content:center;padding:20px}
 .modal{background:#fff;border-radius:16px;box-shadow:var(--shadow-lg);width:100%;max-width:640px;
   max-height:88vh;display:flex;flex-direction:column;overflow:hidden}
@@ -296,14 +325,14 @@ textarea.input{resize:vertical;line-height:1.6}
   font-size:12px;color:#92400e;margin-top:8px}
 #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:400;display:flex;
   flex-direction:column;gap:8px;align-items:center;pointer-events:none}
-.toast{background:#0f172a;color:#fff;padding:9px 16px;border-radius:22px;font-size:12.5px;
+.toast{background:#1C1517;color:#fff;padding:9px 16px;border-radius:22px;font-size:12.5px;
   box-shadow:var(--shadow-lg);animation:tin .18s ease}
 .toast.ok{background:#15803d}
 .toast.err{background:#b91c1c}
 @keyframes tin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .empty{text-align:center;padding:34px 16px;color:var(--ink3);font-size:13px}
 .empty .e1{font-size:26px;margin-bottom:6px;opacity:.65}
-.skeleton{background:linear-gradient(90deg,#f1f5f9 25%,#e9eef5 37%,#f1f5f9 63%);
+.skeleton{background:linear-gradient(90deg,#F5F1F2 25%,#e9eef5 37%,#F5F1F2 63%);
   background-size:400% 100%;animation:sh 1.3s infinite;border-radius:8px;height:14px;margin-bottom:9px}
 @keyframes sh{0%{background-position:100% 50%}100%{background-position:0 50%}}
 
@@ -318,17 +347,17 @@ textarea.input{resize:vertical;line-height:1.6}
 .bell-wrap{position:relative;display:inline-block}
 .bell{position:relative;width:34px;height:34px;border-radius:9px;border:1px solid var(--line);
   background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
-.bell:hover{background:#f8fafc}
+.bell:hover{background:#FAF8F8}
 .nb{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;
-  background:#dc2626;color:#fff;font-size:10.5px;font-weight:700;line-height:17px;text-align:center}
+  background:#A8161F;color:#fff;font-size:10.5px;font-weight:700;line-height:17px;text-align:center}
 .notice-pop{position:absolute;right:0;top:42px;width:312px;max-height:400px;overflow:auto;background:#fff;
-  border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(15,23,42,.16);z-index:60}
+  border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(28,21,23,.16);z-index:60}
 .np-h{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;
   border-bottom:1px solid var(--line);font-size:13px;position:sticky;top:0;background:#fff}
 .nt{display:flex;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer}
-.nt:hover{background:#f8fafc}
+.nt:hover{background:#FAF8F8}
 .nt .dot{width:6px;height:6px;border-radius:50%;background:transparent;flex-shrink:0;margin-top:6px}
-.nt.un .dot{background:#1d4ed8}
+.nt.un .dot{background:#B01F2C}
 .nt b{display:block;font-size:12.5px;font-weight:650}
 .nt span{display:block;font-size:11.5px;color:var(--ink2);margin-top:2px;line-height:1.5}
 .nt em{display:block;font-size:10.5px;color:var(--ink3);font-style:normal;margin-top:3px}
@@ -346,7 +375,8 @@ textarea.input{resize:vertical;line-height:1.6}
 @media (max-width:820px){
   .topbar{height:auto;flex-wrap:wrap;padding:9px 13px;gap:10px}
   .brand{font-size:14.5px}
-  .brand small{display:none}
+  .brand .bt span{display:none}
+  .net,.mode-dot{display:none}
   .nav{order:3;flex:1 1 100%;width:100%;margin:0 -3px;padding-bottom:2px}
   .nav button{padding:6px 11px;font-size:13px}
   .userbox{margin-left:auto}
@@ -400,6 +430,20 @@ function clearSession() {
   try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
 }
 
+/* 访客标识：浏览器本地生成的一串随机码，代表「这台设备上的这个人」。
+   打开网站就能提交、附议、查进度，不用注册；校方职能另外登录。
+   将来接学校统一身份认证时，这里换掉即可，业务逻辑不用动。 */
+var GUEST_KEY = 'campusfeedback.guest';
+function guestKey() {
+  var k = '';
+  try { k = localStorage.getItem(GUEST_KEY) || ''; } catch (e) {}
+  if (!k || !/^[A-Za-z0-9_-]{8,64}$/.test(k)) {
+    k = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    try { localStorage.setItem(GUEST_KEY, k); } catch (e) {}
+  }
+  return k;
+}
+
 var S = {
   health: null,
   staff: [],
@@ -412,6 +456,7 @@ var S = {
   summary: null,
   notices: [],
   unread: 0,
+  stats: null,
   noticeOpen: false,
   loading: true,
   loginRole: 'student', loginId: '', loginPass: '', loginTrade: '', loginBusy: false,
@@ -433,18 +478,18 @@ var PRI = {
   tbd:    { label: '待判定', cls: 'tbd' }
 };
 var STN = {
-  pending:    { label: '待审核', color: '#d97706' },
-  assigned:   { label: '已派单', color: '#1d4ed8' },
-  accepted:   { label: '已接单', color: '#0891b2' },
-  repairing:  { label: '维修中', color: '#7c3aed' },
-  verifying:  { label: '待验收', color: '#ea580c' },
-  done:       { label: '已完成', color: '#16a34a' },
-  returned:   { label: '已退回', color: '#dc2626' },
-  rejected:   { label: '已驳回', color: '#64748b' },
-  merged:     { label: '已合并', color: '#94a3b8' },
-  processing: { label: '处理中', color: '#0891b2' },
-  replied:    { label: '已答复', color: '#16a34a' },
-  closed:     { label: '已关闭', color: '#64748b' }
+  pending:    { label: '待审核', color: '#B45309' },
+  assigned:   { label: '已派单', color: '#B01F2C' },
+  accepted:   { label: '已接单', color: '#B45309' },
+  repairing:  { label: '维修中', color: '#6B5B60' },
+  verifying:  { label: '待验收', color: '#B45309' },
+  done:       { label: '已完成', color: '#15803D' },
+  returned:   { label: '已退回', color: '#A8161F' },
+  rejected:   { label: '已驳回', color: '#78716C' },
+  merged:     { label: '已合并', color: '#A8A29E' },
+  processing: { label: '处理中', color: '#B45309' },
+  replied:    { label: '已答复', color: '#15803D' },
+  closed:     { label: '已关闭', color: '#78716C' }
 };
 var ROLES = {
   student: { label: '学生', desc: '反馈问题 · 查进度', demo: '2023010245' },
@@ -498,7 +543,7 @@ function priTag(p) {
   return '<span class="pri ' + m.cls + '">' + m.label + '</span>';
 }
 function stTag(s) {
-  var m = STN[s] || { label: s, color: '#64748b' };
+  var m = STN[s] || { label: s, color: '#78716C' };
   return '<span class="st"><i style="background:' + m.color + '"></i>' + m.label + '</span>';
 }
 function catTag(c) {
@@ -539,6 +584,8 @@ function api(path, body, method, timeoutMs) {
   /* 身份靠令牌：服务端只认这个头，不认请求体里自称的学号 */
   var tk = authToken();
   if (tk) opt.headers['Authorization'] = 'Bearer ' + tk;
+  /* 没登录时用本地标识记住「我的反馈」，服务端据此返回本人的提交记录 */
+  opt.headers['X-Guest-Key'] = guestKey();
 
   /* 识别要等模型，给 75 秒；其他接口 15 秒。超时必须有，否则界面会一直转圈 */
   var limit = timeoutMs || (path === '/api/recognize' ? 75000 : 15000);
@@ -557,11 +604,12 @@ function api(path, body, method, timeoutMs) {
       return { ok: false, error: '服务返回了非 JSON 内容（HTTP ' + r.status + '），可能是进程崩了，请重启 node server.js' };
     }).then(function (j) {
       if (r.status === 401) {
-        /* 令牌过期或无效：清掉本地身份，回到登录页 */
+        /* 令牌过期或无效：清掉本地身份。访客不受影响，照常能提交和浏览 */
+        var had = !!authToken();
         var lost = new Error(j.error || '登录已过期，请重新登录');
         lost.expired = true;
         clearSession();
-        paint();
+        if (had) { S.view = 'login'; paint(); }
         throw lost;
       }
       if (!r.ok || j.ok === false) {
@@ -591,6 +639,10 @@ function api(path, body, method, timeoutMs) {
 }
 
 function loadTickets() {
+  /* 访客没有账号，只能拿回自己这台设备提交的记录 */
+  if (!S.user) {
+    return api('/api/tickets/mine').then(function (j) { S.tickets = j.tickets || []; });
+  }
   return api('/api/tickets').then(function (j) { S.tickets = j.tickets || []; });
 }
 /* 登录后再取一次字典：校工名单只对已登录用户开放 */
@@ -631,7 +683,7 @@ function pendingList() {
   });
 }
 function myTickets() {
-  if (!S.user) return [];
+  if (!S.user) return S.tickets;
   if (S.user.role === 'staff') return S.tickets.filter(function (t) { return t.workerId === S.user.id; });
   return S.tickets.filter(function (t) { return t.reporter === S.user.id; });
 }
@@ -656,13 +708,14 @@ function viewLogin() {
   }
 
   return '<div class="login-wrap"><div class="login-card">' +
-    '<div class="login-top">' +
-      '<div class="login-logo">' + icon('wrench', '#fff', 22) + '</div>' +
+    '<div class="login-top center">' +
+      '<img class="login-emblem" src="/assets/school-logo.png" alt="中国人民大学附属中学">' +
       '<h1>校园问题反馈</h1>' +
-      '<p>设施报修、安全隐患、食堂餐饮、意见建议，一个入口提交，校方统一受理答复。</p>' +
+      '<p>中国人民大学附属中学 · 师生问题反馈与处理平台</p>' +
     '</div>' +
     '<div class="login-body">' +
-      '<p class="sec">选择身份</p>' +
+      '<button class="btn pri full" data-act="go" data-view="report">以访客身份继续 · 直接提交反馈</button>' +
+      '<div class="or"><span>校方账号登录</span></div>' +
       '<div class="role-grid">' + roles + '</div>' +
       '<div class="field" style="margin-top:14px"><label>学号 / 工号 <span class="req">*</span></label>' +
         '<input class="input" id="loginId" data-model="login.id" placeholder="输入学号或工号，例如 ' + ROLES[role].demo + '" ' +
@@ -673,14 +726,18 @@ function viewLogin() {
       extra +
       '<button class="btn pri full" data-act="login" style="margin-top:6px"' +
         (S.loginBusy ? ' disabled' : '') + '>' + (S.loginBusy ? '正在登录…' : '登录') + '</button>' +
+      '<div class="demo-row">' +
+        '<span>一键演示</span>' +
+        '<button class="btn sm" data-act="demo" data-role="staff">校工端</button>' +
+        '<button class="btn sm" data-act="demo" data-role="dept">部门答复台</button>' +
+        '<button class="btn sm" data-act="demo" data-role="admin">后勤审核</button>' +
+      '</div>' +
       '<div class="login-foot">' +
-        '<b>学生 / 教师</b>：首次登录即建号，密码自己设定（至少 6 位），以后用同一密码登录。<br>' +
-        '<b>校工</b>：S01 李建国、S03 陈志远… 密码 123456<br>' +
-        '<b>部门处理人</b>：C01 食堂、G01 保卫处、O01 校办，密码 123456<br>' +
-        '<b>后勤审核</b>：ADM，密码 admin123<br>' +
+        '学生和教师不需要注册，直接提交反馈即可；需要跟踪进度时，用同一台设备的浏览器就能在「我的反馈」里看到。<br>' +
+        '<b>校工</b> S01～S07 · 密码 123456　<b>部门</b> C01 食堂 / G01 保卫处 / O01 校办 · 密码 123456　<b>后勤</b> ADM · 密码 admin123<br>' +
         '识别模式：' + (health.mode === 'live'
-          ? '<b style="color:#16a34a">真实模型</b> · ' + esc(health.model || '')
-          : '<b style="color:#d97706">规则演示</b>（未配置 AI_API_KEY）') +
+          ? '<b style="color:#15803D">真实模型</b> · ' + esc(health.model || '')
+          : '<b style="color:#B45309">规则演示</b>（未配置 AI_API_KEY）') +
       '</div>' +
     '</div></div></div>';
 }
@@ -723,11 +780,22 @@ function doLogin() {
 }
 
 function defaultView() {
-  if (!S.user) return 'login';
+  if (!S.user) return 'report';
   if (S.user.role === 'admin') return 'review';
   if (S.user.role === 'staff') return 'worker';
   if (S.user.role === 'dept') return 'dept';
   return 'report';
+}
+
+/* 一键演示：校方三个角色都有固定演示账号，点一下直接进，不用记密码 */
+function doDemo(role) {
+  var m = { staff: ['S01', '123456'], dept: ['C01', '123456'], admin: ['ADM', 'admin123'] };
+  var v = m[role];
+  if (!v) return;
+  S.loginRole = role;
+  S.loginId = v[0];
+  S.loginPass = v[1];
+  doLogin();
 }
 
 function doLogout() {
@@ -737,12 +805,13 @@ function doLogout() {
             busy: false, step: 0, result: null, submitting: false, merged: null };
   S.feed = { type: '', only: '', items: [], loading: false, busyId: null };
   S.dept = { sel: null, text: '', busy: false };
-  S.view = 'login';
+  S.view = 'report';
   paint();
+  refresh(true);
 }
 
 function icon(name, color, size) {
-  var c = color || '#1d4ed8', s = size || 16;
+  var c = color || '#B01F2C', s = size || 16;
   var p = {
     wrench: '<path d="M14.7 6.3a4 4 0 0 1-4.9 4.9L4 17v3h3l5.8-5.8a4 4 0 0 1 4.9-4.9l-2.6 2.6 1.4 1.4 2.6-2.6a4 4 0 0 1-4.4-4.4z" fill="none" stroke="' + c + '" stroke-width="1.7" stroke-linejoin="round"/>',
     camera: '<path d="M4 8h3l1.5-2h7L17 8h3v11H4z" fill="none" stroke="' + c + '" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.2" fill="none" stroke="' + c + '" stroke-width="1.6"/>',
@@ -764,13 +833,20 @@ function icon(name, color, size) {
 }
 function roleIcon(k) {
   var m = { staff: 'wrench', admin: 'inbox', dept: 'chat', teacher: 'user', student: 'user' };
-  var c = k === 'staff' ? '#0891b2' : k === 'dept' ? '#7c3aed' : '#1d4ed8';
+  var c = k === 'staff' ? '#B45309' : k === 'dept' ? '#6B5B60' : '#B01F2C';
   return icon(m[k] || 'user', c, 17);
 }
 /* ---------------------------------- 框架 ---------------------------------- */
 function navItems() {
-  var r = S.user.role;
   var items = [];
+  if (!S.user) {
+    /* 访客：直接能用，不需要任何账号 */
+    items.push({ k: 'report', label: '我要反馈', ic: 'camera' });
+    items.push({ k: 'feed', label: '公开墙', ic: 'grid' });
+    items.push({ k: 'mine', label: '我的反馈', ic: 'list' });
+    return items;
+  }
+  var r = S.user.role;
   if (r === 'student' || r === 'teacher') {
     items.push({ k: 'report', label: '我要反馈', ic: 'camera' });
     items.push({ k: 'mine', label: '我的反馈', ic: 'list' });
@@ -827,7 +903,7 @@ function noticeBell() {
   if (!S.notices.length) items = '<div class="nt-empty">暂时没有通知</div>';
   return '<div class="bell-wrap">' +
     '<button class="bell" data-act="notice-toggle" title="通知">' +
-      icon('bell', S.noticeOpen ? '#1d4ed8' : '#475569', 17) +
+      icon('bell', S.noticeOpen ? '#B01F2C' : '#5B5257', 17) +
       (n ? '<span class="nb">' + (n > 99 ? '99+' : n) + '</span>' : '') +
     '</button>' +
     (S.noticeOpen
@@ -858,37 +934,43 @@ function offlineBar() {
 function shell(content) {
   var items = navItems().map(function (it) {
     return '<button data-act="go" data-view="' + it.k + '" class="' + (S.view === it.k ? 'on' : '') + '">' +
-      icon(it.ic, S.view === it.k ? '#fff' : '#64748b', 15) + it.label +
+      icon(it.ic, S.view === it.k ? '#fff' : '#78716C', 15) + it.label +
       (it.badge ? '<span class="badge">' + it.badge + '</span>' : '') + '</button>';
   }).join('');
 
-  var roleLabel = ROLES[S.user.role].label;
-  var initial = String(S.user.name || S.user.id).replace(/（.*$/, '').slice(0, 1);
+  var user = S.user;
+  var roleLabel = user ? ((ROLES[user.role] && ROLES[user.role].label) || user.role) : '访客';
+  var initial = user ? String(user.name || user.id).replace(/（.*$/, '').slice(0, 1) : '访';
   var live = S.health && S.health.mode === 'live';
+  var modeBadge = '<span class="mode-dot ' + (live ? '' : 'mock') + '" title="' +
+    (live ? '真实模型识别' : '规则识别（未配置 API Key）') + '">' +
+    '<i></i><span>' + (live ? esc(S.health.model) : '规则演示') + '</span></span>';
+
+  var right = user
+    ? noticeBell() + netBadge() + modeBadge +
+      '<span class="avatar">' + esc(initial) + '</span>' +
+      '<span class="user-meta"><b>' + esc(user.name) + '</b><small>' + roleLabel +
+        ' · ' + esc(user.id) + '</small></span>' +
+      '<button class="btn ghost sm" data-act="logout">退出</button>'
+    : netBadge() + modeBadge +
+      '<button class="btn ghost sm" data-act="go" data-view="login">校方登录</button>';
 
   return '<header class="topbar">' +
-    '<div class="brand"><span class="logo">' + icon('wrench', '#fff', 16) + '</span>校园反馈' +
-      '<small>CampusFeedback</small></div>' +
+    '<div class="brand">' +
+      '<img class="logo" src="/assets/school-logo.png" alt="中国人民大学附属中学">' +
+      '<span class="bt"><b>校园问题反馈</b><span>中国人民大学附属中学</span></span>' +
+    '</div>' +
     '<nav class="nav">' + items + '</nav>' +
-    '<div class="userbox">' +
-      noticeBell() +
-      netBadge() +
-      '<span class="mode-dot ' + (live ? '' : 'mock') + '" title="' + (live ? '真实模型识别' : '规则识别（未配置 API Key）') + '">' +
-        '<i></i><span>' + (live ? esc(S.health.model) : '规则演示') + '</span></span>' +
-      '<span class="avatar">' + esc(initial) + '</span>' +
-      '<span class="user-meta"><b>' + esc(S.user.name) + '</b><small>' + roleLabel +
-        ' · ' + esc(S.user.id) + '</small></span>' +
-      '<button class="btn ghost sm" data-act="logout">退出</button>' +
-    '</div></header>' +
+    '<div class="userbox">' + right + '</div></header>' +
     '<main>' + (NET.ok === false ? offlineBar() : '') + content + '</main>';
 }
 
 function paint() {
   var app = $('#app');
   var html;
-  if (!S.user) html = viewLogin();
+  if (!S.user && S.view === 'login') html = viewLogin();
   else {
-    if (!S.view) S.view = defaultView();
+    if (!S.view || S.view === 'login') S.view = defaultView();
     html = shell(renderView());
   }
   app.innerHTML = html;
@@ -918,16 +1000,20 @@ function renderView() {
 
 function refresh(withTickets) {
   S.loading = true;
-  if (!S.user) { S.loading = false; paint(); return Promise.resolve(); }
   paint();
-  return (withTickets
-      ? Promise.all([
-          loadTickets(),
-          loadPlans().catch(function () {}),
-          loadNotices().catch(function () {}),
-          (S.view === 'feed' ? loadFeed().catch(function () {}) : Promise.resolve())
-        ])
-      : Promise.resolve())
+  var jobs = [];
+  if (withTickets) {
+    jobs.push(loadTickets());
+    if (S.user) {
+      jobs.push(loadPlans().catch(function () {}));
+      jobs.push(loadNotices().catch(function () {}));
+    }
+    if (S.view === 'feed' || S.view === 'report') jobs.push(loadFeed().catch(function () {}));
+    if (S.view === 'report' || S.view === 'feed' || S.view === 'dashboard') {
+      jobs.push(loadStats());
+    }
+  }
+  return Promise.all(jobs)
     .then(function () { S.loading = false; paint(); })
     .catch(function (e) {
       S.loading = false;
@@ -940,10 +1026,46 @@ function refresh(withTickets) {
 /* 反馈类型图标 */
 function typeIcon(k, on) {
   var m = { repair: 'wrench', safety: 'alert', canteen: 'bowl', suggestion: 'chat' };
-  return icon(m[k] || 'list', on ? '#1d4ed8' : '#64748b', 16);
+  return icon(m[k] || 'list', on ? '#B01F2C' : '#78716C', 16);
 }
 function typeMeta(k) {
   return S.types[k] || { name: k, mode: 'dispatch', dept: '后勤维修', desc: '' };
+}
+
+/* 首页（还没选类型时）：让第一次进来的人先看清「这里在解决什么问题、办得怎么样」 */
+function landingBlocks() {
+  var st = S.stats;
+  var cards = st ? [
+    ['累计收到', st.total, '条反馈', 'var(--ink)'],
+    ['已办结', st.closed, '条已完成或已答复', 'var(--green)'],
+    ['平均响应', st.avg_response_min == null ? '—' : st.avg_response_min, '分钟（提交到首次响应）', 'var(--brand-deep)'],
+    ['附议参与', st.support_total, '人次点过「我也遇到」', 'var(--ink)']
+  ] : [];
+  var statHtml = cards.length
+    ? '<div class="stats">' + cards.map(function (x) {
+        return '<div class="stat"><div class="sl">' + x[0] + '</div>' +
+          '<div class="sv" style="color:' + x[3] + '">' + x[1] + '</div>' +
+          '<div class="sd">' + x[2] + '</div></div>';
+      }).join('') + '</div>'
+    : '';
+
+  var items = (S.feed.items || []).slice(0, 5);
+  var list = items.length
+    ? items.map(function (t) {
+        return '<div class="feed-row" data-act="go" data-view="feed">' +
+          '<div class="fr-main"><div class="fr-t">' + esc(t.title) + '</div>' +
+            '<div class="fr-m">' + typeTag(t.type) + '<span>' + esc(t.dept || '') + '</span>' +
+            '<span>' + esc(t.loc || '') + '</span><span>' + relTime(t.created) + '</span></div></div>' +
+          '<div class="fr-side">' + stTag(t.status) +
+            (t.supports ? '<span class="sup">' + t.supports + ' 人附议</span>' : '') + '</div></div>';
+      }).join('')
+    : '<div class="empty" style="padding:22px">还没有公开的反馈</div>';
+
+  return (statHtml || '<div class="skeleton" style="height:78px"></div>') +
+    '<div class="card" style="margin-top:14px">' +
+    '<div class="card-h"><h3>最近公开的反馈</h3>' +
+      '<button class="btn ghost sm" data-act="go" data-view="feed">查看全部 →</button></div>' +
+    '<div class="card-b" style="padding-top:2px">' + list + '</div></div>';
 }
 
 /* --------------------------------- 反馈入口 --------------------------------- */
@@ -969,12 +1091,7 @@ function viewReport() {
   var picker = '<div class="type-grid">' + cards + '</div>';
 
   if (!meta) {
-    return head + picker +
-      '<div class="card"><div class="card-b" style="text-align:center;padding:34px 20px">' +
-      '<p style="font-size:14.5px;font-weight:600;margin:0 0 7px">先选一个类型</p>' +
-      '<p style="font-size:12.5px;color:var(--ink3);margin:0;line-height:1.8">' +
-      '设施报修和安全隐患会派师傅上门处理；<br>食堂餐饮和意见建议由对应部门直接答复。</p>' +
-      '</div></div>';
+    return head + picker + landingBlocks();
   }
 
   var dispatch = meta.mode === 'dispatch';
@@ -987,7 +1104,7 @@ function viewReport() {
       '<span>已选择照片 ' + esc(r2.size) + '</span>' +
       '<button class="btn ghost sm" data-act="clear-photo">重新选择</button></div>'
     : '<div class="drop" data-act="pick-photo">' +
-      icon('camera', '#64748b', 30) +
+      icon('camera', '#78716C', 30) +
       '<div class="dt">' + (dispatch ? '拍照 / 上传照片' : '拍照 / 上传照片（可选）') + '</div>' +
       '<div class="ds">手机可直接调起相机，电脑可点击选择或把图片拖进来</div>' +
       '<div class="ds">支持 JPG / PNG，上传前自动压缩到 1024px</div></div>';
@@ -1095,7 +1212,7 @@ function rightPanel() {
     ? (S.rep.provider || '真实模型') + (S.rep.model ? ' · ' + S.rep.model : '')
     : (S.rep.fallback ? '模型失败 · 规则识别' : '规则识别');
 
-  return '<div class="card"><div class="card-h"><h3>' + icon('check', '#16a34a', 15) + 'AI 识别结果</h3>' +
+  return '<div class="card"><div class="card-h"><h3>' + icon('check', '#15803D', 15) + 'AI 识别结果</h3>' +
       '<span class="sub">' + esc(modeLabel) +
       ' · 置信度 ' + Math.round(res.confidence * 100) + '%</span></div>' +
     '<div class="card-b">' +
@@ -1241,13 +1358,16 @@ function doSubmit() {
 
 function viewMine() {
   var list = myTickets().slice().sort(function (a, b) { return b.created - a.created; });
+  var guest = !S.user;
   var head = '<div class="page-h"><div><h2>我的反馈</h2>' +
-    '<p>共 ' + list.length + ' 条，点开可以看处理和答复记录。</p></div>' +
+    '<p>共 ' + list.length + ' 条，点开可以看处理和答复记录。' +
+      (guest ? '（未登录时按本机浏览器记录，换设备或清缓存后就看不到了）' : '') +
+    '</p></div>' +
     '<button class="btn pri" data-act="go" data-view="report">＋ 新建反馈</button></div>';
 
   if (!list.length) {
-    return head + '<div class="card"><div class="empty"><div class="e1">' + icon('inbox', '#94a3b8', 30) + '</div>' +
-      '还没有反馈记录，去提交一条试试吧。</div></div>';
+    return head + '<div class="card"><div class="empty"><div class="e1">' + icon('inbox', '#A8A29E', 30) + '</div>' +
+      '这台设备还没有提交过反馈，去提交一条试试吧。</div></div>';
   }
   var rows = list.map(function (t) { return ticketRow(t); }).join('');
   return head + '<div class="card"><div class="card-b" style="padding-top:4px">' + rows + '</div></div>';
@@ -1256,12 +1376,15 @@ function viewMine() {
 function ticketRow(t) {
   var img = t.image
     ? '<img src="' + esc(t.image) + '" alt="">'
-    : icon('camera', '#94a3b8', 20);
+    : icon('camera', '#A8A29E', 20);
   var replyMode = (t.mode || (S.types[t.type] && S.types[t.type].mode)) === 'reply';
+  /* 列表里不显示「模型不可用」这类内部说明，只在详情里保留 */
+  var sub = String(t.std || t.rawDesc || '')
+    .replace(/（(?:模型不可用|未配置 API Key|规则识别)[^）]*）/g, '').trim();
   return '<div class="tk" data-act="detail" data-id="' + t.id + '" style="cursor:pointer">' +
     '<div class="thumb">' + img + '</div>' +
     '<div class="body"><div class="t1">' + esc(t.title) + '</div>' +
-      '<div class="t2">' + esc(t.loc) + ' · ' + esc(t.std || t.rawDesc || '') + '</div>' +
+      '<div class="t2">' + esc(t.loc) + (sub ? ' · ' + esc(sub) : '') + '</div>' +
       '<div class="t3">' + stTag(t.status) + (replyMode ? typeTag(t.type) : priTag(t.pri) + catTag(t.cat)) +
       '<span>' + esc(replyMode ? (t.dept || typeMeta(t.type).dept) : workerName(t.workerId)) + '</span>' +
       '<span>' + fmtTime(t.created) + ' · ' + relTime(t.created) + '</span>' +
@@ -1271,7 +1394,7 @@ function ticketRow(t) {
 /* --------------------------------- 公开墙 --------------------------------- */
 function typeTag(k) {
   var t = typeMeta(k);
-  var c = { repair: '#1d4ed8', safety: '#dc2626', canteen: '#d97706', suggestion: '#7c3aed' }[k] || '#475569';
+  var c = { repair: '#B01F2C', safety: '#A8161F', canteen: '#B45309', suggestion: '#6B5B60' }[k] || '#5B5257';
   return '<span class="tag" style="color:' + c + ';border:1px solid ' + c + '33;background:' + c + '12">' +
     esc(t.name) + '</span>';
 }
@@ -1286,6 +1409,11 @@ function loadFeed() {
     S.feed.items = j.items || [];
     S.feed.summary = j.summary || {};
   });
+}
+
+/* 公开统计：只有汇总数字，任何访客都能看 */
+function loadStats() {
+  return api('/api/stats').then(function (j) { S.stats = j; }).catch(function () {});
 }
 
 function doSupport(id) {
@@ -1365,7 +1493,7 @@ function viewFeed() {
               (f.busyId === it.id ? ' disabled' : '') + '>我也遇到 ' + it.supports + '</button>' +
           '</div></div>';
       }).join('')
-    : '<div class="empty"><div class="e1">' + icon('inbox', '#94a3b8', 30) + '</div>' +
+    : '<div class="empty"><div class="e1">' + icon('inbox', '#A8A29E', 30) + '</div>' +
       '这个筛选下还没有公开的反馈。</div>';
 
   return head + filters + '<div class="card"><div class="card-b" style="padding-top:4px">' + body + '</div></div>';
@@ -1397,7 +1525,7 @@ function viewDept() {
     '<span class="tag soft">待答复 ' + pending + ' 条 / 共 ' + list.length + ' 条</span></div>';
 
   if (!list.length) {
-    return head + '<div class="card"><div class="empty"><div class="e1">' + icon('check', '#16a34a', 30) + '</div>' +
+    return head + '<div class="card"><div class="empty"><div class="e1">' + icon('check', '#15803D', 30) + '</div>' +
       '没有需要答复的反馈。' + (S.user.role === 'dept' ? '本部门的都处理完了。' : '') + '</div></div>';
   }
 
@@ -1431,7 +1559,7 @@ function deptEditor(t) {
   }).join('');
 
   var photo = t.image
-    ? '<img src="' + esc(t.image) + '" alt="" style="width:100%;max-height:240px;object-fit:contain;border-radius:10px;background:#f1f5f9">'
+    ? '<img src="' + esc(t.image) + '" alt="" style="width:100%;max-height:240px;object-fit:contain;border-radius:10px;background:#F5F1F2">'
     : '';
 
   var done = ['replied', 'closed'].indexOf(t.status) >= 0;
@@ -1528,7 +1656,7 @@ function viewReview() {
     '<span class="tag soft">待审核 ' + list.length + ' 条</span></div>';
 
   if (!list.length) {
-    return head + '<div class="card"><div class="empty"><div class="e1">' + icon('check', '#16a34a', 30) + '</div>' +
+    return head + '<div class="card"><div class="empty"><div class="e1">' + icon('check', '#15803D', 30) + '</div>' +
       '队列已清空。所有工单都完成审核了。</div></div>';
   }
 
@@ -1539,7 +1667,7 @@ function viewReview() {
       '<div class="qm" style="margin-top:5px">' + stTag(t.status) +
       '<span>置信度 ' + Math.round((t.conf || 0) * 100) + '%</span>' +
       '<span>' + relTime(t.created) + '</span>' +
-      (t.merged ? '<span style="color:#d97706">同位置 ' + (t.merged + 1) + ' 人</span>' : '') +
+      (t.merged ? '<span style="color:#B45309">同位置 ' + (t.merged + 1) + ' 人</span>' : '') +
       '</div></button>';
   }).join('');
 
@@ -1571,9 +1699,9 @@ function reviewEditor(t) {
   if (S.rev.title !== t.title) changed.push('标题已改写');
 
   var photo = t.image
-    ? '<img src="' + esc(t.image) + '" alt="报修照片" style="width:100%;max-height:240px;object-fit:contain;border-radius:10px;background:#f1f5f9">'
+    ? '<img src="' + esc(t.image) + '" alt="报修照片" style="width:100%;max-height:240px;object-fit:contain;border-radius:10px;background:#F5F1F2">'
     : '<div style="border:1px dashed var(--line2);border-radius:10px;padding:24px;text-align:center;color:var(--ink3);font-size:12.5px;background:var(--panel2)">' +
-      '这条工单没有照片（历史示例数据）</div>';
+      '这条反馈没有附照片</div>';
 
   return '<div class="card"><div class="card-h"><h3>工单 ' + esc(t.id) + '</h3>' +
       '<div style="display:flex;gap:7px;align-items:center">' + stTag(t.status) + priTag(t.pri) + '</div></div>' +
@@ -1654,23 +1782,23 @@ function viewWorker() {
     '<div class="chips" style="margin:0">' + tabs + '</div></div>';
 
   if (!list.length) {
-    return head + '<div class="card"><div class="empty"><div class="e1">' + icon('inbox', '#94a3b8', 30) + '</div>' +
+    return head + '<div class="card"><div class="empty"><div class="e1">' + icon('inbox', '#A8A29E', 30) + '</div>' +
       '当前没有工单。后勤派单后会自动出现在这里。</div></div>';
   }
 
   var cards = list.map(function (t) {
-    var img = t.image ? '<img src="' + esc(t.image) + '" alt="">' : icon('camera', '#94a3b8', 20);
+    var img = t.image ? '<img src="' + esc(t.image) + '" alt="">' : icon('camera', '#A8A29E', 20);
     var acts = '';
     if (t.status === 'assigned') acts += '<button class="btn ok sm" data-act="wk-status" data-id="' + t.id + '" data-to="accepted">接单</button>';
     if (t.status === 'accepted') acts += '<button class="btn pri sm" data-act="wk-status" data-id="' + t.id + '" data-to="repairing">开始维修</button>';
     if (t.status === 'repairing') acts += '<button class="btn ok sm" data-act="wk-status" data-id="' + t.id + '" data-to="verifying">完工上报</button>';
-    if (ACTIVE_ST.indexOf(t.status) >= 0) acts += '<button class="btn sm" data-act="open-transfer" data-id="' + t.id + '">' + icon('swap', '#475569', 14) + '转派</button>';
+    if (ACTIVE_ST.indexOf(t.status) >= 0) acts += '<button class="btn sm" data-act="open-transfer" data-id="' + t.id + '">' + icon('swap', '#5B5257', 14) + '转派</button>';
     acts += '<button class="btn ghost sm" data-act="detail" data-id="' + t.id + '">详情</button>';
 
     var last = t.log && t.log.length ? t.log[t.log.length - 1] : null;
     return '<div class="card" style="box-shadow:none;margin-bottom:12px"><div class="card-b">' +
       '<div style="display:flex;gap:13px">' +
-        '<div class="thumb" style="width:58px;height:58px;border-radius:9px;background:#e2e8f0;overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center">' + img + '</div>' +
+        '<div class="thumb" style="width:58px;height:58px;border-radius:9px;background:#EDE7E8;overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center">' + img + '</div>' +
         '<div style="flex:1;min-width:0">' +
           '<div style="display:flex;justify-content:space-between;gap:9px;align-items:flex-start">' +
             '<div style="font-weight:650;font-size:14px">' + esc(t.title) + '</div>' + priTag(t.pri) + '</div>' +
@@ -1700,10 +1828,10 @@ function doWorkerStatus(id, to) {
 
 /* -------------------------------- 维保计划 -------------------------------- */
 var PLAN_ST = {
-  overdue: { label: '已逾期',   color: '#dc2626' },
-  soon:    { label: '即将到期', color: '#d97706' },
-  ok:      { label: '正常',     color: '#16a34a' },
-  off:     { label: '已停用',   color: '#64748b' }
+  overdue: { label: '已逾期',   color: '#A8161F' },
+  soon:    { label: '即将到期', color: '#B45309' },
+  ok:      { label: '正常',     color: '#15803D' },
+  off:     { label: '已停用',   color: '#78716C' }
 };
 function planStTag(st) {
   var m = PLAN_ST[st] || PLAN_ST.ok;
@@ -1740,10 +1868,10 @@ function viewPlans() {
     '</div></div>';
 
   var stats = [
-    ['已逾期', sum.overdue, '已自动生成巡检工单', '#dc2626'],
-    ['3 天内到期', sum.soon, '已提醒负责人', '#d97706'],
-    ['正常', sum.ok, '按周期执行中', '#16a34a'],
-    ['已停用', sum.off, '暂停提醒', '#64748b']
+    ['已逾期', sum.overdue, '已自动生成巡检工单', '#A8161F'],
+    ['3 天内到期', sum.soon, '已提醒负责人', '#B45309'],
+    ['正常', sum.ok, '按周期执行中', '#15803D'],
+    ['已停用', sum.off, '暂停提醒', '#78716C']
   ].map(function (x) {
     return '<div class="stat"><div class="sl">' + x[0] + '</div>' +
       '<div class="sv" style="color:' + x[3] + '">' + x[1] + '</div>' +
@@ -1752,7 +1880,7 @@ function viewPlans() {
 
   if (!list.length) {
     return head + '<div class="stats">' + stats + '</div>' +
-      '<div class="card" style="margin-top:14px"><div class="empty"><div class="e1">' + icon('calendar', '#94a3b8', 30) + '</div>' +
+      '<div class="card" style="margin-top:14px"><div class="empty"><div class="e1">' + icon('calendar', '#A8A29E', 30) + '</div>' +
         (isAdmin ? '还没有维保计划，点右上角「新建计划」开始。' : '后勤还没有给你安排定期巡检任务。') +
       '</div></div>';
   }
@@ -1883,7 +2011,8 @@ function viewAll() {
     .map(function (x) { return '<option value="' + x[0] + '"' + (S.all.cat === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('');
 
   return '<div class="page-h"><div><h2>全部反馈</h2>' +
-      '<p>共 ' + S.tickets.length + ' 条，含合并、驳回与历史示例数据。</p></div></div>' +
+      '<p>共 ' + S.tickets.length + ' 条。可按状态、类别筛选，也可导出给校务会看。</p></div>' +
+      '<button class="btn" data-act="export-csv">导出 CSV</button></div>' +
     '<div class="card"><div class="card-h">' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
         '<select class="input" data-model="all.status" style="width:auto;min-width:120px">' + statusOpts + '</select>' +
@@ -1894,8 +2023,35 @@ function viewAll() {
       '<div id="allBody">' + allTable(rows) + '</div></div>';
 }
 
-function filteredTickets() {
-  var q = S.all.q.trim().toLowerCase();
+/* 导出当前筛选结果，交给 Excel / WPS 直接打开 */
+function doExportCsv() {
+  var rows = filteredTickets();
+  if (!rows.length) { toast('当前筛选下没有可导出的记录', 'err'); return; }
+  var head = ['编号', '类型', '标题', '位置', '归属部门', '状态', '优先级', '提交时间', '附议人数', '校方答复'];
+  var lines = [head.join(',')];
+  rows.forEach(function (t) {
+    var meta = typeMeta(t.type);
+    var reply = (t.replies || []).map(function (r) { return r.text; }).join(' / ');
+    var cells = [t.id, meta.name, t.title, t.loc, t.dept || meta.dept,
+      (STN[t.status] || {}).label || t.status,
+      (PRI[t.pri] || {}).label || t.pri,
+      fmtTime(t.created), (t.supports || []).length, reply];
+    lines.push(cells.map(function (c) {
+      return '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"';
+    }).join(','));
+  });
+  var blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '校园问题反馈_' + new Date().toISOString().slice(0, 10) + '.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+  toast('已导出 ' + rows.length + ' 条记录', 'ok');
+}
+
+function filteredTickets() {  var q = S.all.q.trim().toLowerCase();
   return S.tickets.filter(function (t) {
     if (S.all.status && t.status !== S.all.status) return false;
     if (S.all.cat && t.cat !== S.all.cat) return false;
@@ -1928,81 +2084,119 @@ function allTable(rows) {
 
 /* -------------------------------- 统计看板 -------------------------------- */
 function viewDashboard() {
-  var all = S.tickets;
-  var pend = all.filter(function (t) { return t.status === 'pending'; }).length;
-  var active = all.filter(function (t) { return ACTIVE_ST.indexOf(t.status) >= 0; }).length;
-  var done = all.filter(function (t) { return t.status === 'done'; }).length;
-  var urgentOpen = all.filter(function (t) { return t.pri === 'urgent' && t.status !== 'done' && t.status !== 'rejected' && t.status !== 'merged'; }).length;
-  var merged = all.filter(function (t) { return t.status === 'merged'; }).length;
+  var st = S.stats || {};
+  var all = (S.tickets || []).filter(function (t) { return t.kind !== 'inspect'; });
+  var types = S.types || {};
 
-  var reviewed = all.filter(function (t) {
-    return ['assigned', 'accepted', 'repairing', 'verifying', 'done', 'returned'].indexOf(t.status) >= 0;
-  });
-  var adopted = reviewed.filter(function (t) { return !(t.trace && t.trace.length); }).length;
-  var adoptRate = reviewed.length ? Math.round(adopted / reviewed.length * 100) : 0;
-
-  var overdue = all.filter(function (t) {
-    if (['done', 'rejected', 'merged'].indexOf(t.status) >= 0) return false;
-    var h = (Date.now() - t.created) / 3600000;
-    return t.pri === 'urgent' ? h > 2 : h > 24;
-  });
-
-  var stats = [
-    ['待审核', pend, '需要后勤核对', '#d97706'],
-    ['在办', active, '已派单 / 维修中', '#1d4ed8'],
-    ['已完成', done, '含历史示例工单', '#16a34a'],
-    ['紧急未闭环', urgentOpen, '安全事件优先处理', '#dc2626']
+  var cards = [
+    ['累计反馈', st.total || 0, '条（不含系统巡检）', 'var(--ink)'],
+    ['在办', st.open || 0, '条待受理或处理中', 'var(--brand-deep)'],
+    ['已办结', st.closed || 0, '条已完成或已答复', 'var(--green)'],
+    ['平均响应', st.avg_response_min == null ? '—' : st.avg_response_min, '分钟（提交到首次响应）', 'var(--ink)']
   ].map(function (x) {
     return '<div class="stat"><div class="sl">' + x[0] + '</div>' +
       '<div class="sv" style="color:' + x[3] + '">' + x[1] + '</div>' +
       '<div class="sd">' + x[2] + '</div></div>';
   }).join('');
 
-  var catRows = Object.keys(S.cats).map(function (k) {
-    var n = all.filter(function (t) { return t.cat === k; }).length;
-    return { k: k, n: n };
-  }).sort(function (a, b) { return b.n - a.n; });
-  var maxCat = Math.max(1, catRows[0] ? catRows[0].n : 1);
-  var catBars = catRows.map(function (x) {
-    return '<div class="bar-row"><span>' + esc(S.cats[x.k].name) + '</span>' +
-      '<span class="bar"><i style="width:' + Math.round(x.n / maxCat * 100) + '%"></i></span>' +
-      '<span class="muted" style="text-align:right">' + x.n + '</span></div>';
+  /* 类型分布：四类反馈各自的量 */
+  var byType = st.by_type || {};
+  var tMax = Math.max(1, Object.keys(types).reduce(function (m, k) { return Math.max(m, byType[k] || 0); }, 0));
+  var typeBars = Object.keys(types).map(function (k) {
+    var n = byType[k] || 0;
+    return '<div class="bar-row"><span>' + esc(types[k].name) + '</span>' +
+      '<span class="bar"><i style="width:' + Math.round(n / tMax * 100) + '%;background:' +
+        ({ repair: 'var(--brand-deep)', safety: 'var(--brand-dark)', canteen: 'var(--amber)', suggestion: 'var(--violet)' }[k] || 'var(--brand)') +
+      '"></i></span><span class="muted" style="text-align:right">' + n + '</span></div>';
   }).join('');
 
-  var stRows = Object.keys(STN).map(function (k) {
-    return { k: k, n: all.filter(function (t) { return t.status === k; }).length };
-  }).filter(function (x) { return x.n; });
-  var stBars = stRows.map(function (x) {
-    return '<div class="bar-row"><span>' + STN[x.k].label + '</span>' +
-      '<span class="bar"><i style="width:' + Math.round(x.n / Math.max(1, all.length) * 100) + '%;background:' + STN[x.k].color + '"></i></span>' +
-      '<span class="muted" style="text-align:right">' + x.n + '</span></div>';
+  /* 状态分组：把九个状态归成五段，避免一排小数字看不清 */
+  var byStatus = st.by_status || {};
+  var groups = [
+    ['待受理', ['pending']],
+    ['处理中', ['assigned', 'accepted', 'repairing', 'processing']],
+    ['待验收', ['verifying']],
+    ['已办结', ['done', 'replied']],
+    ['已关闭/驳回', ['closed', 'rejected', 'returned']]
+  ];
+  var totalAll = Math.max(1, st.total || 0);
+  var stBars = groups.map(function (g) {
+    var n = g[1].reduce(function (a, k) { return a + (byStatus[k] || 0); }, 0);
+    return '<div class="bar-row"><span>' + g[0] + '</span>' +
+      '<span class="bar"><i style="width:' + Math.round(n / totalAll * 100) + '%"></i></span>' +
+      '<span class="muted" style="text-align:right">' + n + '</span></div>';
   }).join('');
 
+  /* 近 7 天提交趋势 */
+  var days = st.days || [];
+  var dMax = Math.max(1, days.reduce(function (m, d) { return Math.max(m, d.n); }, 0));
+  var trend = days.map(function (d) {
+    return '<div class="col"><span class="v">' + d.n + '</span>' +
+      '<div class="bb"><i style="height:' + Math.max(4, Math.round(d.n / dMax * 100)) + '%"></i></div>' +
+      '<span class="d">' + esc(d.d) + '</span></div>';
+  }).join('');
+
+  var rate = st.reply_rate;
+  var rateCard = '<div class="card"><div class="card-h"><h3>答复率</h3>' +
+    '<span class="sub">' + (st.reply_done || 0) + '/' + (st.reply_total || 0) + ' 条答复线反馈</span></div>' +
+    '<div class="card-b">' +
+      '<div class="big-num">' + (rate == null ? '—' : rate + '%') + '</div>' +
+      '<div class="bar" style="margin-top:8px"><i style="width:' + (rate || 0) + '%"></i></div>' +
+      '<p class="muted" style="font-size:12px;margin:9px 0 0">食堂餐饮与意见建议由对应部门答复；设施报修和安全隐患走派工流程。</p>' +
+    '</div></div>';
+
+  var hot = (st.hot || []).length
+    ? st.hot.map(function (h, i) {
+        return '<div class="feed-row" data-act="detail" data-id="' + h.id + '">' +
+          '<div class="fr-main"><div class="fr-t">' + (i + 1) + '. ' + esc(h.title) + '</div>' +
+          '<div class="fr-m">' + typeTag(h.type) + '</div></div>' +
+          '<div class="fr-side"><span class="sup">' + h.supports + ' 人附议</span></div></div>';
+      }).join('')
+    : '<div class="empty" style="padding:20px">还没有人附议</div>';
+
+  /* 超时预警：紧急超过 2 小时、其余超过 24 小时还没闭环 */
+  var overdue = all.filter(function (t) {
+    if (['done', 'replied', 'closed', 'rejected', 'merged'].indexOf(t.status) >= 0) return false;
+    var h = (Date.now() - t.created) / 3600000;
+    return t.pri === 'urgent' ? h > 2 : h > 24;
+  });
   var overdueList = overdue.length
     ? overdue.slice(0, 6).map(function (t) {
-        return '<div class="tk" data-act="detail" data-id="' + t.id + '" style="cursor:pointer;padding:10px 0">' +
-          '<div class="body"><div class="t1">' + esc(t.title) + ' ' + priTag(t.pri) + '</div>' +
-          '<div class="t3">' + stTag(t.status) + '<span>' + esc(t.loc) + '</span>' +
-          '<span style="color:#dc2626">已等待 ' + Math.round((Date.now() - t.created) / 3600000) + ' 小时</span></div></div></div>';
+        return '<div class="feed-row" data-act="detail" data-id="' + t.id + '">' +
+          '<div class="fr-main"><div class="fr-t">' + esc(t.title) + ' ' + priTag(t.pri) + '</div>' +
+          '<div class="fr-m">' + stTag(t.status) + '<span>' + esc(t.loc) + '</span></div></div>' +
+          '<div class="fr-side"><span style="color:var(--brand-dark);font-size:11.5px">已等待 ' +
+            Math.round((Date.now() - t.created) / 3600000) + ' 小时</span></div></div>';
       }).join('')
-    : '<div class="empty" style="padding:20px">没有超时工单</div>';
+    : '<div class="empty" style="padding:20px">没有超时未处理的反馈</div>';
 
   return '<div class="page-h"><div><h2>统计看板</h2>' +
-      '<p>AI 建议采纳率 ' + adoptRate + '%（' + adopted + '/' + reviewed.length + ' 条派单未修改 AI 建议）</p></div>' +
+      '<p>按四类反馈汇总，用于判断哪些问题集中、哪些环节慢。</p></div>' +
       '<button class="btn sm" data-act="reload">刷新数据</button></div>' +
-    '<div class="stats">' + stats + '</div>' +
+    '<div class="stats">' + cards + '</div>' +
     '<div class="grid2" style="margin-top:16px">' +
-      '<div class="card"><div class="card-h"><h3>故障类别分布</h3><span class="sub">共 ' + all.length + ' 条</span></div>' +
-        '<div class="card-b"><div class="bars">' + catBars + '</div></div></div>' +
-      '<div class="card"><div class="card-h"><h3>工单状态分布</h3><span class="sub">合并 ' + merged + ' 条</span></div>' +
+      '<div class="card"><div class="card-h"><h3>反馈类型分布</h3>' +
+        '<span class="sub">共 ' + (st.total || 0) + ' 条</span></div>' +
+        '<div class="card-b"><div class="bars">' + typeBars + '</div></div></div>' +
+      '<div class="card"><div class="card-h"><h3>处理阶段分布</h3>' +
+        '<span class="sub">共 ' + (st.total || 0) + ' 条</span></div>' +
         '<div class="card-b"><div class="bars">' + stBars + '</div></div></div>' +
     '</div>' +
-    '<div class="card" style="margin-top:16px"><div class="card-h"><h3>超时预警</h3>' +
-      '<span class="sub">紧急 &gt; 2 小时、其余 &gt; 24 小时未闭环</span></div>' +
-      '<div class="card-b">' + overdueList + '</div></div>';
+    '<div class="grid2" style="margin-top:16px">' +
+      '<div class="card"><div class="card-h"><h3>近 7 天提交量</h3>' +
+        '<span class="sub">条/天</span></div>' +
+        '<div class="card-b"><div class="chart-cols">' + trend + '</div></div></div>' +
+      rateCard +
+    '</div>' +
+    '<div class="grid2" style="margin-top:16px">' +
+      '<div class="card"><div class="card-h"><h3>附议最多</h3>' +
+        '<span class="sub">同类问题关注度</span></div><div class="card-b" style="padding-top:2px">' + hot + '</div></div>' +
+      '<div class="card"><div class="card-h"><h3>超时预警</h3>' +
+        '<span class="sub">紧急 &gt; 2 小时、其余 &gt; 24 小时</span></div>' +
+        '<div class="card-b" style="padding-top:2px">' + overdueList + '</div></div>' +
+    '</div>';
 }
 
-/* --------------------------------- 弹窗 ---------------------------------- */
 var modalRoot = null;
 function ensureModalRoot() {
   if (!modalRoot) {
@@ -2109,7 +2303,7 @@ function planModal(m) {
 
 function detailModal(t) {
   var photo = t.image
-    ? '<img src="' + esc(t.image) + '" alt="报修照片" style="width:100%;max-height:260px;object-fit:contain;border-radius:10px;background:#f1f5f9">'
+    ? '<img src="' + esc(t.image) + '" alt="报修照片" style="width:100%;max-height:260px;object-fit:contain;border-radius:10px;background:#F5F1F2">'
     : '<div style="border:1px dashed var(--line2);border-radius:10px;padding:22px;text-align:center;color:var(--ink3);font-size:12.5px;background:var(--panel2)">无照片（示例数据）</div>';
 
   var log = (t.log || []).slice().sort(function (a, b) { return a.t - b.t; }).map(function (x) {
@@ -2135,7 +2329,7 @@ function detailModal(t) {
       '<div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:13px">' + stTag(t.status) +
         (replyMode ? typeTag(t.type) : priTag(t.pri) + catTag(t.cat)) +
         (t.anonymous ? '<span class="tag soft">匿名提交</span>' : '') +
-        (t.safety ? '<span class="tag" style="background:#fef2f2;color:#dc2626;border:1px solid #fecaca">安全事件</span>' : '') +
+        (t.safety ? '<span class="tag" style="background:#FDEDEE;color:#A8161F;border:1px solid #F3C6CB">安全事件</span>' : '') +
         (t.merged ? '<span class="tag soft">同位置 ' + (t.merged + 1) + ' 人报修</span>' : '') + '</div>' +
       photo +
       '<div class="grid2 meta" style="margin-top:13px">' +
@@ -2199,8 +2393,8 @@ function makeSample(kind) {
     grd = g.createLinearGradient(0, 0, 0, 480);
     grd.addColorStop(0, '#eef2f7'); grd.addColorStop(1, '#dbe3ec');
     g.fillStyle = grd; g.fillRect(0, 0, 720, 480);
-    g.fillStyle = '#cbd5e1'; g.fillRect(0, 380, 720, 100);
-    g.strokeStyle = '#94a3b8'; g.lineWidth = 2;
+    g.fillStyle = '#DCD3D5'; g.fillRect(0, 380, 720, 100);
+    g.strokeStyle = '#A8A29E'; g.lineWidth = 2;
     for (var i = 0; i < 6; i++) { g.beginPath(); g.moveTo(60 + i * 120, 380); g.lineTo(60 + i * 120, 480); g.stroke(); }
     /* 管道 */
     g.fillStyle = '#8b95a3'; g.fillRect(120, 120, 460, 46);
@@ -2237,8 +2431,8 @@ function makeSample(kind) {
     g.fillStyle = 'rgba(60,40,20,.28)'; g.fillRect(0, 440, 720, 40);
   } else if (kind === 'screen') {
     g.fillStyle = '#e7ecf3'; g.fillRect(0, 0, 720, 480);
-    g.fillStyle = '#f8fafc'; g.fillRect(60, 50, 600, 340);
-    g.strokeStyle = '#cbd5e1'; g.lineWidth = 4; g.strokeRect(60, 50, 600, 340);
+    g.fillStyle = '#FAF8F8'; g.fillRect(60, 50, 600, 340);
+    g.strokeStyle = '#DCD3D5'; g.lineWidth = 4; g.strokeRect(60, 50, 600, 340);
     /* 大屏 */
     g.fillStyle = '#1e293b'; g.fillRect(150, 100, 420, 230);
     grd = g.createLinearGradient(150, 100, 570, 330);
@@ -2251,7 +2445,7 @@ function makeSample(kind) {
     for (var k2 = 0; k2 < 90; k2++) {
       g.fillRect(160 + Math.random() * 400, 110 + Math.random() * 210, 2, 2);
     }
-    g.fillStyle = '#64748b'; g.font = '20px sans-serif'; g.textAlign = 'center';
+    g.fillStyle = '#78716C'; g.font = '20px sans-serif'; g.textAlign = 'center';
     g.fillText('无信号', 360, 220);
   } else {
     g.fillStyle = '#dbe3ec'; g.fillRect(0, 0, 720, 480);
@@ -2302,6 +2496,9 @@ function onClick(e) {
       break;
     case 'login':
       doLogin();
+      break;
+    case 'demo':
+      doDemo(el.getAttribute('data-role'));
       break;
     case 'pick-type':
       var ptype = el.getAttribute('data-type');
@@ -2406,6 +2603,9 @@ function onClick(e) {
     case 'reload':
       refresh(true);
       toast('已刷新', 'ok');
+      break;
+    case 'export-csv':
+      doExportCsv();
       break;
     case 'pick-photo':
       var fi = $('#fileInput');
@@ -2672,13 +2872,23 @@ function boot() {
       return;
     }
 
-    if (!S.user) { S.loading = false; paint(); return; }
+    if (!S.user) {
+      /* 访客：直接进反馈页，不需要任何账号；?view= 可直达某个页面 */
+      var want = q && q.get('view');
+      S.view = (want && ['report', 'feed', 'mine', 'login'].indexOf(want) >= 0) ? want : 'report';
+      S.loading = false;
+      paint();
+      refresh(true);
+      return;
+    }
 
-    /* 令牌还有效就继续用，失效则退回登录页 */
+    /* 令牌还有效就继续用，失效则退回访客状态 */
     api('/api/me').then(function (j) {
       S.user = j.user;
       saveSession(authToken(), j.user);
-      S.view = defaultView();
+      var wv = q && q.get('view');
+      S.view = (wv && ['report', 'mine', 'review', 'dept', 'worker', 'plans', 'all', 'feed', 'dashboard'].indexOf(wv) >= 0)
+        ? wv : defaultView();
       loadMeta().then(function () { refresh(true); });
     }).catch(function () {
       clearSession();
