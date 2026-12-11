@@ -54,16 +54,16 @@ chk('自动判建议', x['type'] == 'suggestion', x['type_label'])
 print('--- 3. 提交四类反馈 ---')
 ids = {}
 specs = [
-    ('repair', '教室投影打不开', '', 'public', '20230001'),
-    ('safety', '消防通道被杂物堵住', '', 'public', '20230001'),
-    ('canteen', '菜里有头发', '20240001', 'public', '20230001'),
-    ('suggestion', '希望延长图书馆开放时间', '20240002', 'private', '20230001'),
+    ('repair', '教室投影打不开', False, 'public', '20230001'),
+    ('safety', '消防通道被杂物堵住', False, 'public', '20230001'),
+    ('canteen', '菜里有头发', True, 'public', '20240001'),
+    ('suggestion', '希望延长图书馆开放时间', True, 'private', '20240002'),
 ]
 for hint, txt, anon, vis, user in specs:
     res = post('/api/recognize', {'desc': txt, 'type': hint})['result']
     r = post('/api/tickets', {
         'desc': txt, 'location': 'x', 'user': user, 'role': 'student',
-        'type': hint, 'anonymous': bool(anon), 'visibility': vis, 'result': res})
+        'type': hint, 'anonymous': anon, 'visibility': vis, 'result': res})
     t = r['ticket']
     ids[hint] = t['id']
     chk('提交 ' + hint, r['ok'] and t['type'] == hint,
@@ -110,7 +110,8 @@ r = post('/api/tickets/' + ids['canteen'] + '/support', {'user': '20240001'})
 chk('不能附议自己的', not r.get('ok'), r.get('error'))
 
 print('--- 9. 派工线不回归 ---')
-pend = [x for x in get('/api/tickets?status=pending')['tickets'] if x['mode'] == 'dispatch']
+pend = [x for x in get('/api/tickets?status=pending')['tickets']
+        if x.get('mode', 'dispatch') == 'dispatch']
 if pend:
     t = pend[0]
     r = post('/api/tickets/' + t['id'], {'action': 'review', 'assign': True,
