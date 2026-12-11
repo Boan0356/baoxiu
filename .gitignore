@@ -1,6 +1,9 @@
-# 本地密钥与运行数据，永不入库
+# 密钥文件，永不入库
 prototype/.env
-prototype/data/
+prototype/data/.secret
+
+# 运行数据的备份文件不入库（只留一份当前库）
+prototype/data/db.backup-*.json
 
 # 临时文件
 *.log

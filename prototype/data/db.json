@@ -1,0 +1,1434 @@
+{
+  "tickets": [
+    {
+      "id": "20261241",
+      "title": "定期巡检：多媒体教室设备月检",
+      "cat": "media",
+      "pri": "normal",
+      "conf": 1,
+      "safety": false,
+      "needHuman": false,
+      "loc": "教学南楼 3 层 · 305 教室",
+      "locRaw": "教学南楼 3 层 · 305 教室",
+      "rawDesc": "系统按维保计划自动生成",
+      "std": "按维保计划每 30 天例行巡检：多媒体教室设备月检",
+      "reporter": "system",
+      "reporterRole": "system",
+      "image": null,
+      "aiTags": [
+        "定期巡检"
+      ],
+      "aiReason": "",
+      "aiMode": "plan",
+      "status": "assigned",
+      "workerId": "S03",
+      "workerTrade": "电教",
+      "merged": 0,
+      "kind": "inspect",
+      "planId": "P1002",
+      "trace": [],
+      "log": [
+        {
+          "t": 1796963188445,
+          "k": "自动生成",
+          "d": "维保计划到期，系统自动生成巡检工单并派给 陈志远（电教）"
+        }
+      ],
+      "finishNote": "",
+      "created": 1796963188445
+    },
+    {
+      "id": "20261201",
+      "type": "repair",
+      "dept": "后勤维修",
+      "mode": "dispatch",
+      "title": "教学楼 B 座三层男厕水龙头一直滴水",
+      "cat": "water",
+      "pri": "high",
+      "conf": 0.89,
+      "safety": false,
+      "needHuman": false,
+      "loc": "教学楼 B 座 · 3 层男厕",
+      "locRaw": "教学楼 B 座 · 3 层男厕",
+      "rawDesc": "三楼男厕最里面那个水龙头关不严，一直在滴水，地上都湿了",
+      "std": "教学楼 B 座 3 层男厕最内侧水龙头无法完全关闭，持续滴水，地面已积水，存在滑倒风险。",
+      "reporter": "20230014",
+      "reporterRole": "student",
+      "verified": true,
+      "guestKey": null,
+      "anonymous": false,
+      "visibility": "public",
+      "image": null,
+      "aiTags": [
+        "设施",
+        "待维修"
+      ],
+      "aiReason": "按描述判断为设施报修，归属后勤维修",
+      "aiMode": "live",
+      "status": "done",
+      "workerId": "S01",
+      "workerTrade": "水工",
+      "merged": 0,
+      "handlerId": null,
+      "replies": [],
+      "supports": [
+        "20240001",
+        "20240002",
+        "20240003"
+      ],
+      "trace": [],
+      "log": [
+        {
+          "t": 1795397181221,
+          "k": "提交",
+          "d": "学生 提交设施报修"
+        },
+        {
+          "t": 1795399581221,
+          "k": "审核派单",
+          "d": "孙淑华 确认类别并派给 李建国"
+        },
+        {
+          "t": 1795402581221,
+          "k": "接单",
+          "d": "李建国 已接单"
+        },
+        {
+          "t": 1795411581221,
+          "k": "维修中",
+          "d": "李建国 开始处理"
+        },
+        {
+          "t": 1795469181221,
+          "k": "待验收",
+          "d": "李建国 更换阀芯并做密封处理，已试水正常"
+        },
+        {
+          "t": 1795490781221,
+          "k": "已完成",
+          "d": "系统 验收通过"
+        }
+      ],
+      "finishNote": "更换阀芯并做密封处理，已试水正常",
+      "created": 1795397181221
+    },
+    {
+      "id": "20261203",
+      "type": "repair",
+      "dept": "后勤维修",
+      "mode": "dispatch",
+      "title": "图书馆二层 12 号自习桌桌腿松动",
+      "cat": "furniture",
+      "pri": "normal",
+      "conf": 0.93,
+      "safety": false,
+      "needHuman": false,
+      "loc": "图书馆 · 2 层自习区",
+      "locRaw": "图书馆 · 2 层自习区",
+      "rawDesc": "12 号桌的右前腿一晃就响，写字的时候桌子跟着摇",
+      "std": "图书馆 2 层自习区 12 号桌右前桌腿固定件松动，使用时会晃动，影响书写。",
+      "reporter": "匿名同学",
+      "reporterRole": "student",
+      "verified": false,
+      "guestKey": null,
+      "anonymous": true,
+      "visibility": "public",
+      "image": null,
+      "aiTags": [
+        "设施",
+        "待维修"
+      ],
+      "aiReason": "按描述判断为设施报修，归属后勤维修",
+      "aiMode": "live",
+      "status": "done",
+      "workerId": "S02",
+      "workerTrade": "木工",
+      "merged": 0,
+      "handlerId": null,
+      "replies": [],
+      "supports": [
+        "20240008"
+      ],
+      "trace": [],
+      "log": [
+        {
+          "t": 1795735581221,
+          "k": "提交",
+          "d": "学生（匿名） 提交设施报修"
+        },
+        {
+          "t": 1795737981221,
+          "k": "审核派单",
+          "d": "孙淑华 确认类别并派给 王德明"
+        },
+        {
+          "t": 1795740981221,
+          "k": "接单",
+          "d": "王德明 已接单"
+        },
+        {
+          "t": 1795749981221,
+          "k": "维修中",
+          "d": "王德明 开始处理"
+        },
+        {
+          "t": 1795807581221,
+          "k": "待验收",
+          "d": "王德明 加固桌腿连接件，已加装角铁固定"
+        },
+        {
+          "t": 1795829181221,
+          "k": "已完成",
+          "d": "系统 验收通过"
+        }
+      ],
+      "finishNote": "加固桌腿连接件，已加装角铁固定",
+      "created": 1795735581221
+    },
+    {
+      "id": "20261206",
+      "type": "repair",
+      "dept": "后勤维修",
+      "mode": "dispatch",
+      "title": "实验楼 401 投影仪无法开机",
+      "cat": "media",
+      "pri": "high",
+      "conf": 0.91,
+      "safety": false,
+      "needHuman": false,
+      "loc": "实验楼 · 401 教室",
+      "locRaw": "实验楼 · 401 教室",
+      "rawDesc": "投影仪按了电源没反应，指示灯也不亮，下节课要用",
+      "std": "实验楼 401 教室投影仪接通电源后无响应，指示灯不亮，疑似电源模块故障。",
+      "reporter": "20230028",
+      "reporterRole": "student",
+      "verified": true,
+      "guestKey": null,
+      "anonymous": false,
+      "visibility": "public",
+      "image": null,
+      "aiTags": [
+        "设施",
+        "待维修"
+      ],
+      "aiReason": "按描述判断为设施报修，归属后勤维修",
+      "aiMode": "live",
+      "status": "repairing",
+      "workerId": "S03",
+      "workerTrade": "电教",
+      "merged": 0,
+      "handlerId": null,
+      "replies": [],
+      "supports": [
+        "20240015",
+        "20240016"
+      ],
+      "trace": [],
+      "log": [
+        {
+          "t": 1796873181221,
+          "k": "提交",
+          "d": "学生 提交设施报修"
+        },
+        {
+          "t": 1796875581221,
+          "k": "审核派单",
+          "d": "孙淑华 确认类别并派给 陈志远"
+        },
+        {
+          "t": 1796878581221,
+          "k": "接单",
+          "d": "陈志远 已接单"
+        },
+        {
+          "t": 1796887581221,
+          "k": "维修中",
+          "d": "陈志远 开始处理"
+        }
+      ],
+      "finishNote": "",
+      "created": 1796873181221
+    },
+    {
+      "id": "20261207",
+      "type": "repair",
+      "dept": "后勤维修",
+      "mode": "dispatch",
+      "title": "宿舍 5 号楼 302 门锁卡住",
+      "cat": "door",
+      "pri": "high",
+      "conf": 0.88,
+      "safety": false,
+      "needHuman": false,
+      "loc": "宿舍 5 号楼 · 302",
+      "locRaw": "宿舍 5 号楼 · 302",
+      "rawDesc": "钥匙插进去能转一点，但推不开门，得用力撞一下才行",
+      "std": "宿舍 5 号楼 302 房门锁芯转动受阻，需外力才能开启，存在安全隐患。",
+      "reporter": "20230062",
+      "reporterRole": "student",
+      "verified": true,
+      "guestKey": null,
+      "anonymous": false,
+      "visibility": "public",
+      "image": null,
+      "aiTags": [
+        "设施",
+        "待维修"
+      ],
+      "aiReason": "按描述判断为设施报修，归属后勤维修",
+      "aiMode": "live",
+      "status": "assigned",
+      "workerId": "S05",
+      "workerTrade": "五金工",
+      "merged": 0,
+      "handlerId": null,
+      "replies": [],
+      "supports": [
+        "20240022"
+      ],
+      "trace": [],
+      "log": [
+        {
+          "t": 1796907021221,
+          "k": "提交",
+          "d": "学生 提交设施报修"
+        },
+        {
+          "t": 1796909421221,
+          "k": "审核派单",
+          "d": "孙淑华 确认类别并派给 张文武"
+        },
+        {
+          "t": 1796912421221,
+          "k": "接单",
+          "d": "张文武 已接单"
+        }
+      ],
+      "finishNote": "",
+      "created": 1796907021221
+    },
+    {
+      "id": "20261210",
+      "type": "repair",
+      "dept": "后勤维修",
+      "mode": "dispatch",
+      "title": "高一 (3) 班教室网络连不上",
+      "cat": "network",
+      "pri": "normal",
+      "conf": 0.94,
+      "safety": false,
+      "needHuman": false,
+      "loc": "教学楼 A 座 · 高一 (3) 班",
+      "locRaw": "教学楼 A 座 · 高一 (3) 班",
+      "rawDesc": "教室的无线网连上了但打不开网页，全班都是这样",
+      "std": "教学楼 A 座高一 (3) 班教室内无线网络可连接但无法访问外网，影响全班使用。",
+      "reporter": "20230044",
+      "reporterRole": "student",
+      "verified": true,
+      "guestKey": null,
+      "anonymous": false,
+      "visibility": "public",
+      "image": null,
+      "aiTags": [
+        "设施",
+        "待维修"
+      ],
+      "aiReason": "按描述判断为设施报修，归属后勤维修",
+      "aiMode": "live",
+      "status": "accepted",
+      "workerId": "S04",
+      "workerTrade": "网络工",
+      "merged": 0,
+      "handlerId": null,
+      "replies": [],
+      "supports": [
+        "20240029",
+        "20240030",
+        "20240031",
+        "20240032"
+      ],
+      "trace": [],
+      "log": [
+        {
+          "t": 1796884701222,
+          "k": "提交",
+          "d": "学生 提交设施报修"
+        },
+        {
+          "t": 1796887101222,
+          "k": "审核派单",
+          "d": "孙淑华 确认类别并派给 刘涛"
+        },
+        {
+          "t": 1796890101222,
+          "k": "接单",
+          "d": "刘涛 已接单"
+        }
+      ],
+      "finishNote": "",
+      "created": 1796884701222
+    },
+    {
+      "id": "20261212",
+      "type": "repair",
+      "dept": "后勤维修",
+      "mode": "dispatch",
+      "title": "体育馆更衣室空调不制冷",
+      "cat": "env",
+      "pri": "normal",
+      "conf": 0.88,
+      "safety": false,
+      "needHuman": false,
+      "loc": "体育馆 · 1 层更衣室",
+      "locRaw": "体育馆 · 1 层更衣室",
+      "rawDesc": "空调开着但是吹的是自然风，屋里还是很热",
+      "std": "体育馆 1 层更衣室空调运行但不制冷，出风温度与室温接近。",
+      "reporter": "20230046",
+      "reporterRole": "student",
+      "verified": true,
+      "guestKey": null,
+      "anonymous": false,
+      "visibility": "public",
+      "image": null,
+      "aiTags": [
+        "设施",
+        "待维修"
+      ],
+      "aiReason": "按描述判断为设施报修，归属后勤维修",
+      "aiMode": "live",
+      "status": "verifying",
+      "workerId": "S06",
+      "workerTrade": "保洁/杂工",
+      "merged": 0,
+      "handlerId": null,
+      "replies": [],
+      "supports": [
+        "20240036"
+      ],
+      "trace": [],
+      "log": [
+        {
+          "t": 1796700381221,
+          "k": "提交",
+          "d": "学生 提交设施报修"
+        },
+        {
+          "t": 1796702781221,
+          "k": "审核派单",
+          "d": "孙淑华 确认类别并派给 赵桂芳"
+        },
+        {
+          "t": 1796705781221,
+          "k": "接单",
+          "d": "赵桂芳 已接单"
+        },
+        {
+          "t": 1796714781221,
+          "k": "维修中",
+          "d": "赵桂芳 开始处理"
+        },
+        {
+          "t": 1796772381221,
+          "k": "待验收",
+          "d": "赵桂芳 补充冷媒并清洗滤网，制冷已恢复，请验收"
+        }
+      ],
+      "finishNote": "补充冷媒并清洗滤网，制冷已恢复，请验收",
+      "created": 1796700381221
+    },
+    {
+      "id": "20261215",
+      "type": "repair",
+      "dept": "后勤维修",
+      "mode": "dispatch",
+      "title": "文印室打印机连续卡纸",
+      "cat": "hardware",
+      "pri": "normal",
+      "conf": 0.87,
+      "safety": false,
+      "needHuman": false,
+      "loc": "行政楼 · 1 层文印室",
+      "locRaw": "行政楼 · 1 层文印室",
+      "rawDesc": "打印机打两三张就卡一次，纸抽出来都是皱的",
+      "std": "行政楼 1 层文印室打印机频繁卡纸，出纸褶皱，疑似进纸轮磨损。",
+      "reporter": "20230097",
+      "reporterRole": "student",
+      "verified": true,
+      "guestKey": null,
+      "anonymous": false,
+      "visibility": "public",
+      "image": null,
+      "aiTags": [
+        "设施",
+        "待维修"
+      ],
+      "aiReason": "按描述判断为设施报修，归属后勤维修",
+      "aiMode": "live",
+      "status": "pending",
+      "workerId": null,
+      "workerTrade": null,
+      "merged": 0,
+      "handlerId": null,
+      "replies": [],
+      "supports": [],
+      "trace": [],
+      "log": [
+        {
+          "t": 1796932221221,
+          "k": "提交",
+          "d": "学生 提交设施报修"
+        }
+      ],
+      "finishNote": "",
+      "created": 1796932221221
+    },
+    {
+      "id": "20261217",
+      "type": "safety",
+      "dept": "保卫处",
+      "mode": "dispatch",
+      "title": "操场东北角护栏松动晃动明显",
+      "cat": "other",
+      "pri": "urgent",
+      "conf": 0.87,
+      "safety": true,
+      "needHuman": true,
+      "loc": "操场 · 东北角",
+      "locRaw": "操场 · 东北角",
+      "rawDesc": "操场东北角那段护栏用手一推就晃，螺丝好像掉了两个",
+      "std": "操场东北角护栏固定螺栓缺失，受外力时明显晃动，学生活动区域存在坠落风险。",
+      "reporter": "20230038",
+      "reporterRole": "student",
+      "verified": true,
+      "guestKey": null,
+      "anonymous": false,
+      "visibility": "public",
+      "image": null,
+      "aiTags": [
+        "安全隐患",
+        "紧急"
+      ],
+      "aiReason": "按描述判断为安全隐患，归属保卫处",
+      "aiMode": "live",
+      "status": "done",
+      "workerId": "S07",
+      "workerTrade": "维修工",
+      "merged": 0,
+      "handlerId": null,
+      "replies": [],
+      "supports": [
+        "20240050",
+        "20240051",
+        "20240052",
+        "20240053",
+        "20240054",
+        "20240055"
+      ],
+      "trace": [],
+      "log": [
+        {
+          "t": 1796178381221,
+          "k": "提交",
+          "d": "学生 提交安全隐患"
+        },
+        {
+          "t": 1796180781221,
+          "k": "审核派单",
+          "d": "孙淑华 确认类别并派给 周正"
+        },
+        {
+          "t": 1796183781221,
+          "k": "接单",
+          "d": "周正 已接单"
+        },
+        {
+          "t": 1796192781221,
+          "k": "维修中",
+          "d": "周正 开始处理"
+        },
+        {
+          "t": 1796250381221,
+          "k": "待验收",
+          "d": "周正 补齐膨胀螺栓并整体加固，已复检无晃动"
+        },
+        {
+          "t": 1796271981221,
+          "k": "已完成",
+          "d": "系统 验收通过"
+        }
+      ],
+      "finishNote": "补齐膨胀螺栓并整体加固，已复检无晃动",
+      "created": 1796178381221
+    },
+    {
+      "id": "20261219",
+      "type": "safety",
+      "dept": "保卫处",
+      "mode": "dispatch",
+      "title": "教学楼 A 座消防通道被杂物堆满",
+      "cat": "other",
+      "pri": "urgent",
+      "conf": 0.88,
+      "safety": true,
+      "needHuman": true,
+      "loc": "教学楼 A 座 · 2 层东侧通道",
+      "locRaw": "教学楼 A 座 · 2 层东侧通道",
+      "rawDesc": "二楼东边消防通道堆了一堆旧桌椅，基本过不去人",
+      "std": "教学楼 A 座 2 层东侧消防通道被废弃桌椅占用，通行宽度不足，影响紧急疏散。",
+      "reporter": "20230094",
+      "reporterRole": "student",
+      "verified": true,
+      "guestKey": null,
+      "anonymous": false,
+      "visibility": "public",
+      "image": null,
+      "aiTags": [
+        "安全隐患",
+        "紧急"
+      ],
+      "aiReason": "按描述判断为安全隐患，归属保卫处",
+      "aiMode": "live",
+      "status": "done",
+      "workerId": "S07",
+      "workerTrade": "维修工",
+      "merged": 0,
+      "handlerId": null,
+      "replies": [],
+      "supports": [
+        "20240057",
+        "20240058",
+        "20240059",
+        "20240060",
+        "20240061",
+        "20240062",
+        "20240063",
+        "20240064"
+      ],
+      "trace": [],
+      "log": [
+        {
+          "t": 1795919181221,
+          "k": "提交",
+          "d": "学生 提交安全隐患"
+        },
+        {
+          "t": 1795921581221,
+          "k": "审核派单",
+          "d": "孙淑华 确认类别并派给 周正"
+        },
+        {
+          "t": 1795924581221,
+          "k": "接单",
+          "d": "周正 已接单"
+        },
+        {
+          "t": 1795933581221,
+          "k": "维修中",
+          "d": "周正 开始处理"
+        },
+        {
+          "t": 1795991181221,
+          "k": "待验收",
+          "d": "周正 杂物已全部清运，通道恢复畅通"
+        },
+        {
+          "t": 1796012781221,
+          "k": "已完成",
+          "d": "系统 验收通过"
+        }
+      ],
+      "finishNote": "杂物已全部清运，通道恢复畅通",
+      "created": 1795919181221
+    },
+    {
+      "id": "20261220",
+      "type": "safety",
+      "dept": "保卫处",
+      "mode": "dispatch",
+      "title": "实验楼走廊有电线裸露在外",
+      "cat": "other",
+      "pri": "urgent",
+      "conf": 0.93,
+      "safety": true,
+      "needHuman": true,
+      "loc": "实验楼 · 2 层走廊",
+      "locRaw": "实验楼 · 2 层走廊",
+      "rawDesc": "走廊顶上有一段线皮破了，铜丝露在外面，就在头顶",
+      "std": "实验楼 2 层走廊顶部线缆外皮破损，导体裸露，存在触电风险。",
+      "reporter": "20230027",
+      "reporterRole": "student",
+      "verified": true,
+      "guestKey": null,
+      "anonymous": false,
+      "visibility": "public",
+      "image": null,
+      "aiTags": [
+        "安全隐患",
+        "紧急"
+      ],
+      "aiReason": "按描述判断为安全隐患，归属保卫处",
+      "aiMode": "live",
+      "status": "repairing",
+      "workerId": "S07",
+      "workerTrade": "维修工",
+      "merged": 0,
+      "handlerId": null,
+      "replies": [],
+      "supports": [
+        "20240064",
+        "20240065",
+        "20240066",
+        "20240067",
+        "20240068"
+      ],
+      "trace": [],
+      "log": [
+        {
+          "t": 1796901981221,
+          "k": "提交",
+          "d": "学生 提交安全隐患"
+        },
+        {
+          "t": 1796904381221,
+          "k": "审核派单",
+          "d": "孙淑华 确认类别并派给 周正"
+        },
+        {
+          "t": 1796907381221,
+          "k": "接单",
+          "d": "周正 已接单"
+        },
+        {
+          "t": 1796916381221,
+          "k": "维修中",
+          "d": "周正 开始处理"
+        }
+      ],
+      "finishNote": "",
+      "created": 1796901981221
+    },
+    {
+      "id": "20261222",
+      "type": "safety",
+      "dept": "保卫处",
+      "mode": "dispatch",
+      "title": "食堂后门台阶破损容易绊倒",
+      "cat": "other",
+      "pri": "high",
+      "conf": 0.91,
+      "safety": true,
+      "needHuman": true,
+      "loc": "食堂 · 后门",
+      "locRaw": "食堂 · 后门",
+      "rawDesc": "后门那几级台阶边角碎了，晚上看不清容易绊倒",
+      "std": "食堂后门台阶边缘破损缺失，夜间照明不足时易造成绊倒伤害。",
+      "reporter": "匿名同学",
+      "reporterRole": "student",
+      "verified": false,
+      "guestKey": null,
+      "anonymous": true,
+      "visibility": "public",
+      "image": null,
+      "aiTags": [
+        "安全隐患",
+        "紧急"
+      ],
+      "aiReason": "按描述判断为安全隐患，归属保卫处",
+      "aiMode": "live",
+      "status": "pending",
+      "workerId": null,
+      "workerTrade": null,
+      "merged": 0,
+      "handlerId": null,
+      "replies": [],
+      "supports": [
+        "20240071",
+        "20240072"
+      ],
+      "trace": [],
+      "log": [
+        {
+          "t": 1796942301221,
+          "k": "提交",
+          "d": "学生（匿名） 提交安全隐患"
+        }
+      ],
+      "finishNote": "",
+      "created": 1796942301221
+    },
+    {
+      "id": "20261225",
+      "type": "canteen",
+      "dept": "食堂管理",
+      "mode": "reply",
+      "title": "二楼 7 号窗口菜里吃到头发",
+      "cat": "other",
+      "pri": "high",
+      "conf": 0.91,
+      "safety": false,
+      "needHuman": true,
+      "loc": "食堂 · 2 层 7 号窗口",
+      "locRaw": "食堂 · 2 层 7 号窗口",
+      "rawDesc": "今天中午打的土豆丝里有一根头发，已经跟窗口说了",
+      "std": "学生在食堂 2 层 7 号窗口购买的菜品中发现异物（头发），涉及食品加工卫生。",
+      "reporter": "20230047",
+      "reporterRole": "student",
+      "verified": true,
+      "guestKey": null,
+      "anonymous": false,
+      "visibility": "public",
+      "image": null,
+      "aiTags": [
+        "餐饮",
+        "卫生"
+      ],
+      "aiReason": "按描述判断为食堂餐饮，归属食堂管理",
+      "aiMode": "live",
+      "status": "replied",
+      "workerId": null,
+      "workerTrade": "维修工",
+      "merged": 0,
+      "handlerId": "C01",
+      "replies": [
+        {
+          "t": 1796585181221,
+          "by": "食堂管理",
+          "name": "吴敏",
+          "text": "已调取当日监控并核查该窗口操作流程，确认是备餐时未按规定佩戴发帽。已对当班人员重新培训，本周起该窗口增加每日两次卫生抽查，欢迎继续监督。"
+        }
+      ],
+      "supports": [
+        "20240078",
+        "20240079",
+        "20240080",
+        "20240081",
+        "20240082",
+        "20240083",
+        "20240084",
+        "20240085",
+        "20240086",
+        "20240087",
+        "20240088"
+      ],
+      "trace": [],
+      "log": [
+        {
+          "t": 1796520381221,
+          "k": "提交",
+          "d": "学生 提交食堂餐饮"
+        },
+        {
+          "t": 1796522181221,
+          "k": "受理",
+          "d": "吴敏 已受理"
+        },
+        {
+          "t": 1796585181221,
+          "k": "已答复",
+          "d": "吴敏：已调取当日监控并核查该窗口操作流程，确认是备餐时未按规定佩戴发帽。已对当班人员重…"
+        }
+      ],
+      "finishNote": "",
+      "created": 1796520381221
+    },
+    {
+      "id": "20261226",
+      "type": "canteen",
+      "dept": "食堂管理",
+      "mode": "reply",
+      "title": "早餐价格比上学期上涨",
+      "cat": "other",
+      "pri": "normal",
+      "conf": 0.9,
+      "safety": false,
+      "needHuman": true,
+      "loc": "食堂 · 1 层早餐窗口",
+      "locRaw": "食堂 · 1 层早餐窗口",
+      "rawDesc": "包子从 1.5 涨到 2 块，豆浆也涨了，分量没变",
+      "std": "学生反映食堂 1 层早餐窗口部分品类价格上调，分量未同步调整。",
+      "reporter": "20230052",
+      "reporterRole": "student",
+      "verified": true,
+      "guestKey": null,
+      "anonymous": false,
+      "visibility": "public",
+      "image": null,
+      "aiTags": [
+        "餐饮",
+        "卫生"
+      ],
+      "aiReason": "按描述判断为食堂餐饮，归属食堂管理",
+      "aiMode": "live",
+      "status": "closed",
+      "workerId": null,
+      "workerTrade": "维修工",
+      "merged": 0,
+      "handlerId": "C01",
+      "replies": [
+        {
+          "t": 1795289181221,
+          "by": "食堂管理",
+          "name": "吴敏",
+          "text": "经核实，因原材料成本上涨，自本学期起部分早餐品类调价 0.5 元，已在窗口公示价格表。同时增加 1 元基础套餐（粥 + 主食 + 小菜）供选择，已与提出反馈的同学当面沟通说明。"
+        }
+      ],
+      "supports": [
+        "20240085",
+        "20240086",
+        "20240087",
+        "20240088",
+        "20240089",
+        "20240090",
+        "20240091"
+      ],
+      "trace": [],
+      "log": [
+        {
+          "t": 1795224381221,
+          "k": "提交",
+          "d": "学生 提交食堂餐饮"
+        },
+        {
+          "t": 1795226181221,
+          "k": "受理",
+          "d": "吴敏 已受理"
+        },
+        {
+          "t": 1795289181221,
+          "k": "答复并关闭",
+          "d": "吴敏：经核实，因原材料成本上涨，自本学期起部分早餐品类调价 0.5 元，已在窗口公示价…"
+        }
+      ],
+      "finishNote": "",
+      "created": 1795224381221
+    },
+    {
+      "id": "20261227",
+      "type": "canteen",
+      "dept": "食堂管理",
+      "mode": "reply",
+      "title": "三楼餐具消毒柜有异味",
+      "cat": "other",
+      "pri": "normal",
+      "conf": 0.89,
+      "safety": false,
+      "needHuman": true,
+      "loc": "食堂 · 3 层",
+      "locRaw": "食堂 · 3 层",
+      "rawDesc": "拿餐具的时候闻到一股怪味，像是没烘干",
+      "std": "食堂 3 层餐具消毒柜取出的餐具存在异味，疑似烘干不彻底或滤网积垢。",
+      "reporter": "20230068",
+      "reporterRole": "student",
+      "verified": true,
+      "guestKey": null,
+      "anonymous": false,
+      "visibility": "public",
+      "image": null,
+      "aiTags": [
+        "餐饮",
+        "卫生"
+      ],
+      "aiReason": "按描述判断为食堂餐饮，归属食堂管理",
+      "aiMode": "live",
+      "status": "replied",
+      "workerId": null,
+      "workerTrade": "维修工",
+      "merged": 0,
+      "handlerId": "C01",
+      "replies": [
+        {
+          "t": 1796318781221,
+          "by": "食堂管理",
+          "name": "吴敏",
+          "text": "已对 3 层消毒柜做深度清洁并更换滤网，烘干温度上调至标准值。此后每日开餐前由值班经理检查并记录，本周抽查未再发现异味。"
+        }
+      ],
+      "supports": [
+        "20240092",
+        "20240093",
+        "20240094",
+        "20240095"
+      ],
+      "trace": [],
+      "log": [
+        {
+          "t": 1796253981221,
+          "k": "提交",
+          "d": "学生 提交食堂餐饮"
+        },
+        {
+          "t": 1796255781221,
+          "k": "受理",
+          "d": "吴敏 已受理"
+        },
+        {
+          "t": 1796318781221,
+          "k": "已答复",
+          "d": "吴敏：已对 3 层消毒柜做深度清洁并更换滤网，烘干温度上调至标准值。此后每日开餐前由值…"
+        }
+      ],
+      "finishNote": "",
+      "created": 1796253981221
+    },
+    {
+      "id": "20261229",
+      "type": "canteen",
+      "dept": "食堂管理",
+      "mode": "reply",
+      "title": "建议增加清淡少油的菜品",
+      "cat": "other",
+      "pri": "normal",
+      "conf": 0.94,
+      "safety": false,
+      "needHuman": true,
+      "loc": "食堂 · 全部楼层",
+      "locRaw": "食堂 · 全部楼层",
+      "rawDesc": "菜普遍偏油，想吃点清淡的，比如蒸菜、白灼的",
+      "std": "建议食堂增加清淡少油的菜品品类，满足不同饮食需求。",
+      "reporter": "20230031",
+      "reporterRole": "student",
+      "verified": true,
+      "guestKey": null,
+      "anonymous": false,
+      "visibility": "public",
+      "image": null,
+      "aiTags": [
+        "餐饮",
+        "卫生"
+      ],
+      "aiReason": "按描述判断为食堂餐饮，归属食堂管理",
+      "aiMode": "live",
+      "status": "pending",
+      "workerId": null,
+      "workerTrade": null,
+      "merged": 0,
+      "handlerId": "C01",
+      "replies": [],
+      "supports": [
+        "20240099",
+        "20240100",
+        "20240101",
+        "20240102",
+        "20240103",
+        "20240104",
+        "20240105",
+        "20240106",
+        "20240107"
+      ],
+      "trace": [],
+      "log": [
+        {
+          "t": 1796768781221,
+          "k": "提交",
+          "d": "学生 提交食堂餐饮"
+        },
+        {
+          "t": 1796770581221,
+          "k": "受理",
+          "d": "吴敏 已受理"
+        }
+      ],
+      "finishNote": "",
+      "created": 1796768781221
+    },
+    {
+      "id": "20261231",
+      "type": "suggestion",
+      "dept": "校办",
+      "mode": "reply",
+      "title": "希望图书馆周末延长开放时间",
+      "cat": "other",
+      "pri": "normal",
+      "conf": 0.9,
+      "safety": false,
+      "needHuman": true,
+      "loc": "图书馆",
+      "locRaw": "图书馆",
+      "rawDesc": "周末下午五点就闭馆了，高三想多待一会儿都没地方去",
+      "std": "建议图书馆周末延长开放时间至 21:00，方便学生自习。",
+      "reporter": "匿名同学",
+      "reporterRole": "student",
+      "verified": false,
+      "guestKey": null,
+      "anonymous": true,
+      "visibility": "public",
+      "image": null,
+      "aiTags": [
+        "建议",
+        "诉求"
+      ],
+      "aiReason": "按描述判断为意见建议，归属校办",
+      "aiMode": "live",
+      "status": "closed",
+      "workerId": null,
+      "workerTrade": "维修工",
+      "merged": 0,
+      "handlerId": "O01",
+      "replies": [
+        {
+          "t": 1794777981221,
+          "by": "校办",
+          "name": "何静",
+          "text": "经与图书馆协商，自下月起周六、周日开放时间延长至 20:30，其中 19:00 后集中在 1 层自习区，安排 1 名值班老师。试行一个月后根据实际使用人数再调整。"
+        }
+      ],
+      "supports": [
+        "20240106",
+        "20240107",
+        "20240108",
+        "20240109",
+        "20240110",
+        "20240111",
+        "20240112",
+        "20240113",
+        "20240114",
+        "20240115",
+        "20240116",
+        "20240117",
+        "20240118",
+        "20240119",
+        "20240120"
+      ],
+      "trace": [],
+      "log": [
+        {
+          "t": 1794713181221,
+          "k": "提交",
+          "d": "学生（匿名） 提交意见建议"
+        },
+        {
+          "t": 1794714981221,
+          "k": "受理",
+          "d": "何静 已受理"
+        },
+        {
+          "t": 1794777981221,
+          "k": "答复并关闭",
+          "d": "何静：经与图书馆协商，自下月起周六、周日开放时间延长至 20:30，其中 19:00 …"
+        }
+      ],
+      "finishNote": "",
+      "created": 1794713181221
+    },
+    {
+      "id": "20261232",
+      "type": "suggestion",
+      "dept": "校办",
+      "mode": "reply",
+      "title": "建议教学楼每层增设直饮水机",
+      "cat": "other",
+      "pri": "normal",
+      "conf": 0.9,
+      "safety": false,
+      "needHuman": true,
+      "loc": "教学楼 A/B 座",
+      "locRaw": "教学楼 A/B 座",
+      "rawDesc": "现在喝水要跑到一楼，课间来不及，能不能每层装一个",
+      "std": "建议在教学楼各楼层增设直饮水机，减少学生课间往返取水时间。",
+      "reporter": "20230037",
+      "reporterRole": "student",
+      "verified": true,
+      "guestKey": null,
+      "anonymous": false,
+      "visibility": "public",
+      "image": null,
+      "aiTags": [
+        "建议",
+        "诉求"
+      ],
+      "aiReason": "按描述判断为意见建议，归属校办",
+      "aiMode": "live",
+      "status": "replied",
+      "workerId": null,
+      "workerTrade": "维修工",
+      "merged": 0,
+      "handlerId": "O01",
+      "replies": [
+        {
+          "t": 1795638381221,
+          "by": "校办",
+          "name": "何静",
+          "text": "已列入本学年设施改造计划：A 座 2、4 层与 B 座 3、5 层共 4 台直饮水机已完成采购，预计下月中旬安装调试。届时会提前在班级群通知停水时段。"
+        }
+      ],
+      "supports": [
+        "20240113",
+        "20240114",
+        "20240115",
+        "20240116",
+        "20240117",
+        "20240118",
+        "20240119",
+        "20240120",
+        "20240121",
+        "20240122",
+        "20240123",
+        "20240124"
+      ],
+      "trace": [],
+      "log": [
+        {
+          "t": 1795573581221,
+          "k": "提交",
+          "d": "学生 提交意见建议"
+        },
+        {
+          "t": 1795575381221,
+          "k": "受理",
+          "d": "何静 已受理"
+        },
+        {
+          "t": 1795638381221,
+          "k": "已答复",
+          "d": "何静：已列入本学年设施改造计划：A 座 2、4 层与 B 座 3、5 层共 4 台直饮…"
+        }
+      ],
+      "finishNote": "",
+      "created": 1795573581221
+    },
+    {
+      "id": "20261233",
+      "type": "suggestion",
+      "dept": "校办",
+      "mode": "reply",
+      "title": "建议操场夜间照明提前半小时开启",
+      "cat": "other",
+      "pri": "normal",
+      "conf": 0.93,
+      "safety": false,
+      "needHuman": true,
+      "loc": "操场",
+      "locRaw": "操场",
+      "rawDesc": "冬天五点半天就黑了，灯六点才开，跑步看不清",
+      "std": "建议根据季节调整操场照明开启时间，冬季提前至 17:30。",
+      "reporter": "20230074",
+      "reporterRole": "student",
+      "verified": true,
+      "guestKey": null,
+      "anonymous": false,
+      "visibility": "public",
+      "image": null,
+      "aiTags": [
+        "建议",
+        "诉求"
+      ],
+      "aiReason": "按描述判断为意见建议，归属校办",
+      "aiMode": "live",
+      "status": "replied",
+      "workerId": null,
+      "workerTrade": "维修工",
+      "merged": 0,
+      "handlerId": "O01",
+      "replies": [
+        {
+          "t": 1796509581221,
+          "by": "校办",
+          "name": "何静",
+          "text": "已调整为光感控制：照度低于阈值自动开启，不再固定时间。本周已生效，如仍有照明不足的位置请继续反馈具体区域。"
+        }
+      ],
+      "supports": [
+        "20240120",
+        "20240121",
+        "20240122",
+        "20240123",
+        "20240124"
+      ],
+      "trace": [],
+      "log": [
+        {
+          "t": 1796444781221,
+          "k": "提交",
+          "d": "学生 提交意见建议"
+        },
+        {
+          "t": 1796446581221,
+          "k": "受理",
+          "d": "何静 已受理"
+        },
+        {
+          "t": 1796509581221,
+          "k": "已答复",
+          "d": "何静：已调整为光感控制：照度低于阈值自动开启，不再固定时间。本周已生效，如仍有照明不足…"
+        }
+      ],
+      "finishNote": "",
+      "created": 1796444781221
+    },
+    {
+      "id": "20261235",
+      "type": "suggestion",
+      "dept": "校办",
+      "mode": "reply",
+      "title": "建议错峰放学缓解门口拥堵",
+      "cat": "other",
+      "pri": "normal",
+      "conf": 0.94,
+      "safety": false,
+      "needHuman": true,
+      "loc": "学校正门",
+      "locRaw": "学校正门",
+      "rawDesc": "放学的时候门口全是人，家长车也堵，走都走不动",
+      "std": "建议调整各年级放学时间形成错峰，缓解正门人流与车辆拥堵。",
+      "reporter": "20230051",
+      "reporterRole": "student",
+      "verified": true,
+      "guestKey": null,
+      "anonymous": false,
+      "visibility": "public",
+      "image": null,
+      "aiTags": [
+        "建议",
+        "诉求"
+      ],
+      "aiReason": "按描述判断为意见建议，归属校办",
+      "aiMode": "live",
+      "status": "pending",
+      "workerId": null,
+      "workerTrade": null,
+      "merged": 0,
+      "handlerId": "O01",
+      "replies": [],
+      "supports": [
+        "20240127",
+        "20240128",
+        "20240129"
+      ],
+      "trace": [],
+      "log": [
+        {
+          "t": 1796855181221,
+          "k": "提交",
+          "d": "学生 提交意见建议"
+        },
+        {
+          "t": 1796856981221,
+          "k": "受理",
+          "d": "何静 已受理"
+        }
+      ],
+      "finishNote": "",
+      "created": 1796855181221
+    }
+  ],
+  "plans": [
+    {
+      "id": "P1001",
+      "enabled": true,
+      "trace": [],
+      "log": [
+        {
+          "t": 1794626995173,
+          "k": "完成",
+          "d": "李建国 完成上次巡检，未发现异常"
+        }
+      ],
+      "lastDoneAt": 1794626995173,
+      "lastTicketId": null,
+      "lastGeneratedAt": null,
+      "soonNoticedFor": 1797218995173,
+      "createdBy": "ADM",
+      "created": 1786591795173,
+      "title": "卫生间给排水管道巡检",
+      "cat": "water",
+      "trade": "水工",
+      "workerId": "S01",
+      "loc": "3 号楼 2 层 · 西侧卫生间",
+      "cycleDays": 30,
+      "nextDueAt": 1797218995173
+    },
+    {
+      "id": "P1002",
+      "enabled": true,
+      "trace": [],
+      "log": [
+        {
+          "t": 1794194995173,
+          "k": "完成",
+          "d": "陈志远 完成上次巡检"
+        }
+      ],
+      "lastDoneAt": 1794194995173,
+      "lastTicketId": "20261241",
+      "lastGeneratedAt": 1796963188445,
+      "soonNoticedFor": null,
+      "createdBy": "ADM",
+      "created": 1786591795173,
+      "title": "多媒体教室设备月检",
+      "cat": "media",
+      "trade": "电教",
+      "workerId": "S03",
+      "loc": "教学南楼 3 层 · 305 教室",
+      "cycleDays": 30,
+      "nextDueAt": 1796786995173
+    },
+    {
+      "id": "P1003",
+      "enabled": true,
+      "trace": [],
+      "log": [
+        {
+          "t": 1792639795173,
+          "k": "完成",
+          "d": "张文武 完成上次巡检"
+        }
+      ],
+      "lastDoneAt": 1792639795173,
+      "lastTicketId": null,
+      "lastGeneratedAt": null,
+      "soonNoticedFor": null,
+      "createdBy": "ADM",
+      "created": 1786591795173,
+      "title": "消防通道门锁与闭门器巡检",
+      "cat": "door",
+      "trade": "五金工",
+      "workerId": "S05",
+      "loc": "全校 · 各楼消防通道",
+      "cycleDays": 90,
+      "nextDueAt": 1800415795173
+    },
+    {
+      "id": "P1004",
+      "enabled": true,
+      "trace": [],
+      "log": [
+        {
+          "t": 1793935795173,
+          "k": "完成",
+          "d": "刘涛 完成上次巡检"
+        }
+      ],
+      "lastDoneAt": 1793935795173,
+      "lastTicketId": null,
+      "lastGeneratedAt": null,
+      "soonNoticedFor": null,
+      "createdBy": "ADM",
+      "created": 1786591795173,
+      "title": "校园网络机柜与交换机巡检",
+      "cat": "network",
+      "trade": "网络工",
+      "workerId": "S04",
+      "loc": "全校 · 弱电间",
+      "cycleDays": 60,
+      "nextDueAt": 1799119795173
+    }
+  ],
+  "notices": [
+    {
+      "id": "N1",
+      "to": "S03",
+      "type": "inspect",
+      "title": "有新的定期巡检任务",
+      "body": "#20261241 多媒体教室设备月检 · 教学南楼 3 层 · 305 教室",
+      "ticketId": "20261241",
+      "planId": "P1002",
+      "created": 1796963188445,
+      "read": false
+    }
+  ],
+  "seq": 20261241,
+  "seqPlan": 1004,
+  "seqNotice": 1,
+  "logs": [],
+  "users": []
+}
