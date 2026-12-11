@@ -9,13 +9,20 @@ random.seed(20261211)
 HERE = os.path.dirname(os.path.abspath(__file__))
 DB = os.path.join(HERE, 'data', 'db.json')
 
-db = json.load(io.open(DB, encoding='utf-8'))
+if not os.path.isdir(os.path.dirname(DB)):
+    os.makedirs(os.path.dirname(DB))
 
-ts = time.strftime('%Y%m%d-%H%M%S')
-bak = os.path.join(HERE, 'data', 'db.backup-%s.json' % ts)
-shutil.copyfile(DB, bak)
-print('已备份原库 →', os.path.basename(bak))
-print('原工单 %d 条，即将替换' % len(db.get('tickets', [])))
+if os.path.exists(DB):
+    db = json.load(io.open(DB, encoding='utf-8'))
+    ts = time.strftime('%Y%m%d-%H%M%S')
+    bak = os.path.join(HERE, 'data', 'db.backup-%s.json' % ts)
+    shutil.copyfile(DB, bak)
+    print('已备份原库 →', os.path.basename(bak))
+    print('原工单 %d 条，即将替换' % len(db.get('tickets', [])))
+else:
+    # 全新克隆时 data/db.json 尚未生成（该目录不入库），直接建一份空库
+    db = {}
+    print('未发现 data/db.json（全新克隆），将直接生成演示库')
 
 NOW = int(time.time() * 1000)
 H = 3600 * 1000
