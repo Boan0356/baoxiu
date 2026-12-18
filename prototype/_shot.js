@@ -62,6 +62,9 @@ async function waitJson(url, tries = 40) {
   await view();
   await go(BASE + '/');
   await shot('_s_report.png');
+  await click('[data-act="pick-identity"][data-identity="teacher"]');
+  await sleep(1200);
+  await shot('_s_landing.png');
 
   await go(BASE + '/?view=feed');
   await shot('_s_feed.png');

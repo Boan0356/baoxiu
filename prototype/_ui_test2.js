@@ -147,8 +147,9 @@ async function waitJson(url, tries = 40) {
     await click('[data-act="login"]');
     await sleep(2500);
     check('部门登录成功', await ev("!!document.querySelector('.topbar')"));
-    check('默认进入答复台', /答复工作台/.test(await ev("document.body.textContent")));
-    check('答复框存在', await ev("!!document.querySelector('[data-model=\"dept.text\"]')"));
+    check('默认进入反馈目录', /反馈目录/.test(await ev("document.body.textContent")));
+    check('左侧是标题目录', await ev("document.querySelectorAll('.dir-item').length") > 0);
+    check('右侧有详情与答复框', await ev("!!document.querySelector('.desk-main') && !!document.querySelector('[data-model=\"dept.text\"]')"));
     check('导航无审核派单', !(await ev("document.querySelector('.nav').textContent")).includes('审核派单'));
 
     console.log('--- 7. 后勤登录 ---');
@@ -162,9 +163,10 @@ async function waitJson(url, tries = 40) {
     await click('[data-act="login"]');
     await sleep(2500);
     const adminNav = await ev("document.querySelector('.nav').textContent");
-    check('后勤有审核派单', /审核派单/.test(adminNav || ''));
-    check('后勤有答复工作台', /答复工作台/.test(adminNav || ''));
+    check('后勤有反馈目录', /反馈目录/.test(adminNav || ''));
     check('后勤有统计看板', /统计看板/.test(adminNav || ''));
+    check('后勤默认进入反馈目录', await ev("document.querySelectorAll('.dir-item').length") > 0);
+    check('后勤详情有转交部门', await ev("!!document.querySelector('[data-model=\"desk.dept\"]')"));
 
     console.log('--- 8. 无脚本异常 ---');
     check('没有未捕获异常', errs.length === 0, errs.slice(0, 3).join(' | '));

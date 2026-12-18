@@ -287,7 +287,8 @@ function canSeeTicket(me, t) {
   if (me.role === 'admin') return true;
   if (t.reporter === me.id) return true;
   if (t.workerId && t.workerId === me.id) return true;
-  if (me.role === 'dept' && me.dept && t.dept === me.dept) return true;
+  /* 部门处理人也能看到全部反馈（反馈目录里浏览大家的问题）；答复仍只限本部门 */
+  if (me.role === 'dept') return true;
   return false;
 }
 /* 能不能改状态：审核动作只给后勤，维修动作只给被派的人 */
@@ -1628,6 +1629,10 @@ async function handleRequest(req, res) {
     /* 操作权限：审核类只给后勤；维修状态只给被指派的校工 */
     if (action === 'review' || action === 'reject' || action === 'reassign') {
       if (!isAdmin(me)) return send(res, 403, { ok: false, error: '只有后勤审核可以执行这个操作' });
+    } else if (action === 'transfer-dept') {
+      if (!me || (me.role !== 'dept' && me.role !== 'admin')) {
+        return send(res, 403, { ok: false, error: '只有部门处理人或后勤审核可以转交部门' });
+      }
     } else if (action === 'status') {
       if (!canOperate(me, t)) return send(res, 403, { ok: false, error: '只有被指派到这条工单的校工可以更新状态' });
     } else {
@@ -1692,6 +1697,43 @@ async function handleRequest(req, res) {
       if (prevWorker && prevWorker !== w.id) {
         pushNotice(prevWorker, 'reassigned', '工单已转派给其他工种',
           '#' + t.id + ' ' + t.title + ' 已转给 ' + w.name + '（' + w.trade + '）', { ticketId: t.id });
+      }
+      saveDB();
+      return send(res, 200, { ok: true, ticket: t });
+    }
+
+    if (action === 'transfer-dept') {
+      /* 部门转交：AI 分类或分派有误时，把反馈交给正确的部门 */
+      const DEPT_TYPE = { '后勤维修': 'repair', '保卫处': 'safety', '食堂管理': 'canteen', '校办': 'suggestion' };
+      const target = String(b.dept || '').trim();
+      if (!DEPT_TYPE[target]) return send(res, 400, { ok: false, error: '目标部门不存在' });
+      if (me.role === 'dept' && t.dept !== me.dept) {
+        return send(res, 403, { ok: false, error: '只能转交本部门收到的反馈' });
+      }
+      const fromDept = t.dept || (TYPES[t.type] && TYPES[t.type].dept) || '未分派';
+      if (fromDept === target) return send(res, 400, { ok: false, error: '这条反馈已经在 ' + target });
+      const reason = String(b.reason || '').slice(0, 100);
+      const nt = DEPT_TYPE[target];
+      t.dept = target;
+      t.type = nt;
+      t.mode = TYPES[nt].mode;
+      const h = DEPT_STAFF.find(x => x.dept === target && x.onDuty);
+      t.handlerId = h ? h.id : null;
+      if (t.mode === 'dispatch') {
+        t.workerId = null; t.workerTrade = null;
+        if (t.status !== 'pending') t.status = 'pending';
+      } else if (['done', 'replied', 'closed', 'rejected', 'merged'].indexOf(t.status) >= 0) {
+        t.status = 'pending';
+      }
+      t.log = t.log || [];
+      t.log.push({ t: now(), k: '转交部门', d: actor + ' 将反馈从 ' + fromDept + ' 转交给 ' + target +
+        (reason ? '，原因：' + reason : '') });
+      t.trace = t.trace || [];
+      t.trace.push({ t: now(), by: actor, note: '转交部门：' + fromDept + ' → ' + target +
+        (reason ? '（' + reason + '）' : '') });
+      if (h) {
+        pushNotice(h.id, 'assigned', '有反馈转交到本部门',
+          '#' + t.id + ' ' + t.title + '（来自 ' + fromDept + '）', { ticketId: t.id });
       }
       saveDB();
       return send(res, 200, { ok: true, ticket: t });

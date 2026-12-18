@@ -117,6 +117,15 @@ async function waitJson(url, tries = 40) {
     check('登录页有校徽', await ev("!!document.querySelector('.login-emblem')"));
     await shot('_m_login.png');
 
+    /* ---------- 6. 工作人员 · 反馈目录 ---------- */
+    console.log('--- 6. 工作人员 · 反馈目录 ---');
+    await click('[data-act="demo"][data-role="admin"]');
+    await sleep(2800);
+    check('反馈目录无横向溢出', await noOverflow());
+    check('左侧目录有标题条目', await ev("document.querySelectorAll('.dir-item').length") > 0);
+    check('右侧详情已展开', await ev("!!document.querySelector('.desk-main .desk-card')"));
+    await shot('_m_desk.png');
+
     check('无脚本异常', errs.length === 0, errs.join(' | '));
 
     console.log('\n通过 ' + ok + ' 项，失败 ' + bad.length + ' 项');
