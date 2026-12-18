@@ -43,8 +43,8 @@ const crypto = require('crypto');
 })();
 
 const PORT  = Number(process.env.PORT || 8787);
-/* 默认仅本机可访问；要让同一局域网的手机打开，设 HOST=0.0.0.0 */
-const HOST  = process.env.HOST || '127.0.0.1';
+/* 默认监听所有网卡：本机用 localhost 打开，同一 Wi-Fi 的手机用 电脑局域网IP 打开 */
+const HOST  = process.env.HOST || '0.0.0.0';
 
 /* 默认：DeepSeek（deepseek-flash = 文本 + 图片输入，1M 上下文） */
 const PROVIDER    = process.env.AI_PROVIDER || 'DeepSeek';
@@ -1819,13 +1819,13 @@ setInterval(function () {
 }, 60000);
 
 server.listen(PORT, HOST, () => {
-  const lh = HOST === '127.0.0.1' ? 'localhost' : HOST;
+  const lh = (HOST === '127.0.0.1' || HOST === '0.0.0.0') ? 'localhost' : HOST;
   console.log('');
   console.log('  校园报修 · 网站已启动');
   console.log('  ─────────────────────────────────────────────');
   console.log('  本机访问   http://' + lh + ':' + PORT);
-  if (HOST === '127.0.0.1') {
-    console.log('  手机访问   需设 HOST=0.0.0.0 重启，再用 电脑局域网IP:' + PORT + ' 打开');
+  if (HOST === '0.0.0.0') {
+    console.log('  手机访问   同一 Wi-Fi 下用 电脑局域网IP:' + PORT + ' 打开');
   }
   console.log('  识别模式   ' + (API_KEY ? '真实模型（' + PROVIDER + ' / ' + MODEL + (KEY_NAME ? ' · 密钥 ' + KEY_NAME : '') + '）'
                                                     : '演示模式（未配置 AI_API_KEY）'));
