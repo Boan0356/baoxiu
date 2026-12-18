@@ -1120,7 +1120,7 @@ function viewReport() {
   }).join('');
 
   var head = '<div class="page-h"><div><h2>我要反馈</h2>' +
-      '<p>选一个类型，写清楚情况。AI 只负责整理，处理和答复由对应部门负责。</p></div>' +
+      '<p>选一个类型，写清楚情况。AI 只负责整理，处理和答复由对应部门负责。本平台仅教师可提交。</p></div>' +
       '<span class="tag soft">' + (S.health && S.health.mode === 'live'
         ? 'AI 已接入 · ' + esc(S.health.provider || '') + ' ' + esc(S.health.model) : 'AI 未配置 Key · 当前为规则识别') + '</span></div>';
 
@@ -1491,9 +1491,12 @@ function viewFeed() {
       esc(x[1]) + '</button>';
   }).join('');
 
+  var isStudent = !S.user && S.rep.identity === 'student';
   var head = '<div class="page-h"><div><h2>公开反馈墙</h2>' +
     '<p>已公开的反馈和校方答复。看到同类问题可以点「我也遇到」，附议越多越容易被优先处理。</p></div>' +
-    '<button class="btn pri" data-act="go" data-view="report">＋ 我要反馈</button></div>';
+    (isStudent
+      ? '<button class="btn ghost" data-act="pick-identity" data-identity="teacher">我是教师 · 切换去提交</button>'
+      : '<button class="btn pri" data-act="go" data-view="report">＋ 我要反馈</button>') + '</div>';
 
   var filters = '<div class="card"><div class="card-b" style="padding:12px 14px">' +
     '<div class="chips" style="margin:0">' + typeChips + '</div>' +
@@ -1745,7 +1748,7 @@ function reviewEditor(t) {
     '<div class="card-b">' +
       photo +
       '<div class="grid2 meta" style="margin-top:14px">' +
-        '<div class="kv"><span>报修人</span><b>' + esc(t.reporter) + '（' + (t.reporterRole === 'teacher' ? '教师' : '学生') + '）</b></div>' +
+        '<div class="kv"><span>报修人</span><b>' + esc(t.reporter) + '（' + (t.reporterRole === 'teacher' ? '教师' : '老师') + '）</b></div>' +
         '<div class="kv"><span>位置</span><b>' + esc(t.loc) + '</b></div>' +
         '<div class="kv"><span>提交时间</span><b>' + fmtTime(t.created) + '</b></div>' +
         '<div class="kv"><span>同位置报修</span><b>' + (t.merged ? (t.merged + 1) + ' 人' : '1 人') + '</b></div>' +
@@ -2539,6 +2542,7 @@ function onClick(e) {
       break;
     case 'pick-identity':
       S.rep.identity = el.getAttribute('data-identity') === 'student' ? 'student' : 'teacher';
+      S.view = 'report';
       paint();
       window.scrollTo({ top: 0, behavior: 'smooth' });
       break;
