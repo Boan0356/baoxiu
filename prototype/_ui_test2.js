@@ -57,7 +57,7 @@ async function waitJson(url, tries = 40) {
     await sleep(2400);
 
     console.log('--- 0. 访客直接可用 ---');
-    check('打开就是反馈页', await ev("!!document.querySelector('.type-card')"));
+    check('打开就是身份确认页', await ev("!!document.querySelector('.gate-card')"));
     check('访客能看到导航', await ev("!!document.querySelector('.topbar .nav')"));
     check('访客有公开墙入口', await ev("Array.from(document.querySelectorAll('.nav button')).some(b=>b.textContent.indexOf('公开墙')>=0)"));
     check('访客没有校方菜单', await ev("!Array.from(document.querySelectorAll('.nav button')).some(b=>b.textContent.indexOf('审核派单')>=0)"));
@@ -136,7 +136,7 @@ async function waitJson(url, tries = 40) {
     console.log('--- 6. 退出与部门登录 ---');
     await click('[data-act="logout"]');
     await sleep(1200);
-    check('退出后回到访客反馈页', await ev("!!document.querySelector('.type-card') && !document.querySelector('.login-card')"));
+    check('退出后回到访客反馈页', await ev("(!!document.querySelector('.type-card')||!!document.querySelector('.gate-card')) && !document.querySelector('.login-card')"));
     check('退出后清掉令牌', !(await ev("localStorage.getItem('campusrepair.session')")));
 
     await click('[data-act="go"][data-view="login"]');

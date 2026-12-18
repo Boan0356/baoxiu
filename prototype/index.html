@@ -199,6 +199,23 @@ textarea.input{resize:vertical;line-height:1.6}
 .type-card .tm{margin-top:5px;font-size:10.5px;font-weight:700;color:var(--ink3);letter-spacing:.02em}
 .type-card.on .tm{color:var(--brand)}
 @media (max-width:820px){ .type-grid{grid-template-columns:repeat(2,minmax(0,1fr))} }
+/* 身份确认页：整页居中，两张卡上下排列 */
+.gate{max-width:480px;margin:0 auto;min-height:calc(100vh - 150px);display:flex;flex-direction:column;justify-content:center;text-align:center}
+.gate h2{margin:0;font-size:22px;letter-spacing:-.01em}
+.gate p{margin:6px 0 0;color:var(--ink3);font-size:13px}
+.gate-list{display:flex;flex-direction:column;gap:12px;margin-top:26px}
+.gate-card{display:flex;align-items:center;gap:14px;width:100%;padding:17px 18px;border:1px solid var(--line);
+  border-radius:var(--r-lg);background:var(--panel);text-align:left;cursor:pointer;font-family:inherit;transition:.16s}
+.gate-card:hover{border-color:var(--brand);box-shadow:var(--shadow-sm);transform:translateY(-1px)}
+.gate-card .gi{width:42px;height:42px;border-radius:12px;background:var(--brand-soft);display:flex;
+  align-items:center;justify-content:center;flex:0 0 42px}
+.gate-card .gt{flex:1;min-width:0}
+.gate-card b{display:block;font-size:15px;color:var(--ink)}
+.gate-card small{display:block;margin-top:3px;font-size:12px;color:var(--ink3);line-height:1.5}
+.gate-card .ga{color:var(--ink3);font-size:12px;font-weight:600;white-space:nowrap}
+.gate-card:hover .ga{color:var(--brand)}
+.gate-foot{margin-top:18px;font-size:12px;color:var(--ink3)}
+@media (max-width:520px){ .gate{min-height:calc(100vh - 120px)} .gate-card{padding:15px 14px;gap:12px} .gate-card .ga{display:none} }
 
 /* 匿名 / 可见范围 */
 .opt-row{display:flex;gap:8px;flex-wrap:wrap}
@@ -1076,30 +1093,34 @@ function landingBlocks() {
 /* --------------------------------- 反馈入口 --------------------------------- */
 /* 身份确认：本平台只做教师端，学生只看公开墙、可附议，不能提交 */
 function viewIdentityGate() {
-  return '<div class="page-h"><div><h2>我要反馈</h2>' +
-      '<p>本平台面向教师。先确认一下你的身份，再进入反馈。</p></div></div>' +
-    '<div class="type-grid">' +
-      '<button class="type-card" data-act="pick-identity" data-identity="teacher">' +
-        '<span class="ti">' + icon('user', '#B01F2C', 26) + '</span>' +
-        '<b>我是教师</b><small>提交问题反馈，跟踪处理进度</small>' +
-        '<span class="tm">可提交 · 四类问题</span></button>' +
-      '<button class="type-card" data-act="pick-identity" data-identity="student">' +
-        '<span class="ti">' + icon('grid', '#6B5B60', 26) + '</span>' +
-        '<b>我是学生</b><small>浏览公开墙，对遇到的问题点「我也遇到」</small>' +
-        '<span class="tm">只看 · 不提交</span></button>' +
-    '</div>';
+  return '<div class="gate">' +
+    '<h2>我要反馈</h2>' +
+    '<p>本平台面向教师。请先确认身份，再进入反馈。</p>' +
+    '<div class="gate-list">' +
+      '<button class="gate-card" data-act="pick-identity" data-identity="teacher">' +
+        '<span class="gi">' + icon('user', '#B01F2C', 22) + '</span>' +
+        '<span class="gt"><b>我是教师</b><small>提交问题反馈，跟踪处理进度</small></span>' +
+        '<span class="ga">去提交 →</span></button>' +
+      '<button class="gate-card" data-act="pick-identity" data-identity="student">' +
+        '<span class="gi">' + icon('grid', '#6B5B60', 22) + '</span>' +
+        '<span class="gt"><b>我是学生</b><small>浏览公开墙，对遇到的问题点「我也遇到」</small></span>' +
+        '<span class="ga">去浏览 →</span></button>' +
+    '</div>' +
+    '<div class="gate-foot">仅教师可提交反馈；学生可浏览公开墙并附议。</div>' +
+  '</div>';
 }
 
 function viewStudentNotice() {
-  return '<div class="page-h"><div><h2>我要反馈</h2>' +
-      '<p>本平台目前只面向教师开放提交。</p></div></div>' +
-    '<div class="card"><div class="card-b">' +
+  return '<div class="gate">' +
+    '<h2>我要反馈</h2>' +
+    '<p>本平台目前只面向教师开放提交。</p>' +
+    '<div class="card" style="margin-top:22px;text-align:left"><div class="card-b">' +
       '<div class="warn blue">同学你好：遇到校园问题，请直接向班主任或任课老师反映，由老师统一提交，处理会更及时、责任也更清楚。<br>' +
       '你仍然可以在<b>公开墙</b>看到大家反映的问题和校方答复，也可以对遇到的问题点「我也遇到」。</div>' +
-      '<div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">' +
+      '<div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;justify-content:center">' +
         '<button class="btn pri" data-act="go" data-view="feed">去公开墙看看</button>' +
         '<button class="btn ghost" data-act="pick-identity" data-identity="teacher">我是教师，返回提交</button>' +
-      '</div></div></div>';
+      '</div></div></div></div>';
 }
 
 function viewReport() {
@@ -2554,6 +2575,11 @@ function onClick(e) {
         S.rep.loc = ''; S.rep.desc = ''; S.rep.img = null; S.rep.size = '';
       }
       paint();
+      /* 手机上选完类型直接滚到表单，省得往下翻 */
+      if (window.innerWidth <= 820) {
+        var rg = document.querySelector('.report-grid');
+        if (rg) setTimeout(function () { rg.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
+      }
       break;
     case 'toggle-anon':
       S.rep.anon = !S.rep.anon;
