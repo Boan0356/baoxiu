@@ -10,3 +10,6 @@ prototype/data/db.backup-*.json
 _c.js
 .DS_Store
 Thumbs.db
+
+# 截图产物
+prototype/_s_*.png

@@ -137,7 +137,7 @@ function handlerOf(id) {
  *  - 账号存在 db.json 的 users 里，密码用 scrypt + 随机盐哈希，绝不存明文
  *  - 登录成功签发 HMAC 签名令牌（无状态，服务端不存 session），默认 12 小时有效
  *  - 每个请求的身份只认令牌，不认请求体/URL 里自称的 user 和 role
- *  - 角色：student 学生 / teacher 教师 / staff 校工 / dept 部门处理人 / admin 后勤审核
+ *  - 角色：teacher 教师（唯一可提交身份）/ staff 校工 / dept 部门处理人 / admin 后勤审核
  * ---------------------------------------------------------------------- */
 const AUTH_TTL = Number(process.env.AUTH_TTL_HOURS || 12) * 3600 * 1000;
 const SECRET_FILE = path.join(DATA_DIR, '.secret');
@@ -420,10 +420,10 @@ function seedIfEmpty() {
     mk({ title:'天花板渗水，地面已有积水', cat:'water', pri:'urgent', conf:0.96,
       loc:'3 号楼 2 层 · 西侧卫生间', locRaw:'3号楼2层西侧卫生间',
       rawDesc:'这里漏水了，地上都是水', std:'天花板持续滴水，地面形成积水，存在打滑与线路受潮风险。',
-      reporter:'2023010245', reporterRole:'student', created:t0 - 95*M, safety:true, merged:2,
+      reporter:'2023010245', reporterRole:'teacher', created:t0 - 95*M, safety:true, merged:2,
       image: null, aiTags:['天花板渗水','地面积水'],
       workerId:'S01', workerTrade:'水工', status:'repairing',
-      log:[{t:t0-95*M,k:'提交',d:'学生 2023010245 提交'},
+      log:[{t:t0-95*M,k:'提交',d:'教师 2023010245 提交'},
            {t:t0-93*M,k:'审核',d:'孙淑华 确认派单给 李建国（水工）'},
            {t:t0-80*M,k:'接单',d:'李建国 已接单'},
            {t:t0-62*M,k:'维修中',d:'李建国 到场处理'}] }),
@@ -436,13 +436,13 @@ function seedIfEmpty() {
     mk({ title:'房门把手脱落，门无法闭合', cat:'door', pri:'urgent', conf:0.79,
       loc:'学生宿舍 5 号楼 4 层 · 412 寝室', locRaw:'5号楼412寝室',
       rawDesc:'门把手掉了', std:'房门把手脱落，锁具松动，门无法正常闭合。',
-      reporter:'2023020871', reporterRole:'student', created:t0 - 152*M, safety:true,
+      reporter:'2023020871', reporterRole:'teacher', created:t0 - 152*M, safety:true,
       aiTags:['把手脱落','涉及住宿安全'],
       log:[{t:t0-152*M,k:'提交',d:'置信度 0.79 低于阈值 0.80，强制人工确认'}] }),
     mk({ title:'疑似设备损坏，需人工判定', cat:'other', pri:'tbd', conf:0.42,
       loc:'实验楼 1 层 · 东走廊', locRaw:'实验楼1层东走廊',
       rawDesc:'这里坏了', std:'报修人照片模糊且描述过短，未能提取有效故障特征。',
-      reporter:'2023050392', reporterRole:'student', created:t0 - 12*M,
+      reporter:'2023050392', reporterRole:'teacher', created:t0 - 12*M,
       aiTags:['图像模糊','待人工判定'],
       log:[{t:t0-12*M,k:'提交',d:'置信度 0.42 低于阈值，转入待归类'}] }),
     mk({ title:'洗手池下水缓慢并伴随返味', cat:'env', pri:'high', conf:0.90,
@@ -456,10 +456,10 @@ function seedIfEmpty() {
     mk({ title:'课桌桌板开裂', cat:'furniture', pri:'normal', conf:0.89,
       loc:'教学南楼 3 层 · 305 教室', locRaw:'教学南楼305教室',
       rawDesc:'桌子裂了', std:'课桌桌板开裂，桌体轻微晃动。',
-      reporter:'2023010245', reporterRole:'student', created:t0 - 1600*M,
+      reporter:'2023010245', reporterRole:'teacher', created:t0 - 1600*M,
       aiTags:['桌板开裂','结构松动'], workerId:'S02', workerTrade:'木工', status:'done',
       finishNote:'已更换桌板并加固桌腿连接件。',
-      log:[{t:t0-1600*M,k:'提交',d:'学生 2023010245 提交'},
+      log:[{t:t0-1600*M,k:'提交',d:'教师 2023010245 提交'},
            {t:t0-1590*M,k:'审核',d:'孙淑华 确认派单给 王德明（木工）'},
            {t:t0-1400*M,k:'已完成',d:'王德明 完工，报修人验收通过'}] })
   ];
@@ -968,13 +968,13 @@ function maskTicket(t, viewer) {
   const o = Object.assign({}, t);
   const isSelf = !!viewer && (viewer === o.reporter || (o.guestKey && viewer === 'g:' + o.guestKey));
   if (o.anonymous && !isSelf) {
-    o.reporter = '匿名同学';
-    o.reporterRole = 'student';
+    o.reporter = '匿名老师';
+    o.reporterRole = 'teacher';
     o.masked = true;
   } else if (!o.verified && !isSelf) {
     /* 游客自填的名字没经过验证，对外统一显示「游客」，避免冒充 */
     o.reporter = '游客';
-    o.reporterRole = o.reporterRole || 'student';
+    o.reporterRole = o.reporterRole || 'teacher';
   }
   delete o.guestKey;
   return o;
@@ -1006,7 +1006,7 @@ function feedView(t, who) {
     dept: t.dept || meta.dept,
     created: t.created,
     anonymous: !!t.anonymous,
-    reporter: t.anonymous ? '匿名同学' : (t.reporterRole === 'teacher' ? '教师' : '同学'),
+    reporter: t.anonymous ? '匿名老师' : (t.reporterRole === 'teacher' ? '教师' : '老师'),
     supports: (t.supports || []).length,
     supported: !!(who && (t.supports || []).indexOf(who) >= 0),
     mine: mine,
@@ -1043,17 +1043,18 @@ async function handleRequest(req, res) {
     const idRaw = String(b.id || '').trim().slice(0, 40);
     const pass = String(b.password || '');
     const wantRole = String(b.role || '').trim();
-    if (!idRaw) return send(res, 400, { ok: false, error: '请输入学号或工号' });
+    if (!idRaw) return send(res, 400, { ok: false, error: '请输入工号' });
     if (pass.length < 6) return send(res, 400, { ok: false, error: '密码至少 6 位' });
 
     let user = DB.users.find(u => u.id.toUpperCase() === idRaw.toUpperCase());
 
     if (!user) {
-      /* 没有真实学号库：学生 / 教师首次登录即建号，密码由本人设定。
-         校工、部门处理人、后勤审核必须用内置账号，不允许自助注册（否则等于角色提权）。 */
-      if (wantRole !== 'student' && wantRole !== 'teacher') {
+      /* 没有真实教职工库：教师首次登录即建号，密码由本人设定。
+         校工、部门处理人、后勤审核必须用内置账号，不允许自助注册（否则等于角色提权）。
+         本平台只服务教师，学生不提供账号。 */
+      if (wantRole !== 'teacher') {
         loginFailed(ip);
-        return send(res, 401, { ok: false, error: '账号不存在。校工 / 部门 / 后勤账号由管理员统一分配' });
+        return send(res, 401, { ok: false, error: '账号不存在。教师可直接用本人工号登录；校工 / 部门 / 后勤账号由管理员统一分配' });
       }
       const pw = makePass(pass);
       user = {
@@ -1062,7 +1063,7 @@ async function handleRequest(req, res) {
       };
       DB.users.push(user);
       saveDB();
-      console.log('[鉴权] 新建账号 ' + user.id + '（' + (wantRole === 'teacher' ? '教师' : '学生') + '）');
+      console.log('[鉴权] 新建账号 ' + user.id + '（教师）');
     } else if (!checkPass(user, pass)) {
       loginFailed(ip);
       return send(res, 401, { ok: false, error: '密码不正确' });
@@ -1383,6 +1384,13 @@ async function handleRequest(req, res) {
           error: '浏览器没有开启本地存储，无法记录你的反馈。请关闭无痕模式后重试，或登录后提交'
         });
       }
+      /* 平台面向教师：学生只能浏览公开墙和附议，不能提交 */
+      if (me && me.role === 'student') {
+        return send(res, 403, { ok: false, error: '本平台只面向教师提交反馈，学生可在公开墙浏览和附议' });
+      }
+      if (!me && String(b.role || '') !== 'teacher') {
+        return send(res, 403, { ok: false, error: '本平台只面向教师提交反馈，学生可在公开墙浏览和附议' });
+      }
       const r = b.result || {};
       const type = TYPES[r.type] ? r.type : (TYPES[b.type] ? b.type : 'repair');
       const mode = TYPES[type].mode;
@@ -1397,8 +1405,8 @@ async function handleRequest(req, res) {
       const guestName = String(b.guestName || '').trim().slice(0, 40) || '游客';
       const reporter = me ? me.id : guestName;
       const reporterRole = me
-        ? (me.role === 'teacher' ? 'teacher' : (me.role === 'student' ? 'student' : 'staff'))
-        : (b.role === 'teacher' ? 'teacher' : 'student');
+        ? (me.role === 'teacher' ? 'teacher' : 'staff')
+        : 'teacher';
       const t = {
         id: newId(),
         type,
@@ -1430,7 +1438,7 @@ async function handleRequest(req, res) {
         replies: [],
         supports: [],
         trace: [],
-        log: [{ t: now(), k: '提交', d: (reporterRole === 'teacher' ? '教师' : '学生') +
+        log: [{ t: now(), k: '提交', d: '教师' +
           (anonymous ? '（匿名）' : '') + ' 提交' + TYPES[type].name }],
         finishNote: '',
         created: now()

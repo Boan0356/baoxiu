@@ -459,10 +459,10 @@ var S = {
   stats: null,
   noticeOpen: false,
   loading: true,
-  loginRole: 'student', loginId: '', loginPass: '', loginTrade: '', loginBusy: false,
+  loginRole: 'teacher', loginId: '', loginPass: '', loginTrade: '', loginBusy: false,
   rev: { sel: null, cat: '', pri: '', title: '', std: '', workerId: '', busy: false },
   rep: { type: '', img: null, size: '', loc: '', desc: '', anon: false, vis: 'public',
-         busy: false, step: 0, result: null, submitting: false, merged: null },
+         identity: '', busy: false, step: 0, result: null, submitting: false, merged: null },
   feed: { type: '', only: '', items: [], loading: false, busyId: null },
   dept: { sel: null, text: '', busy: false },
   wk: { tab: 'active' },
@@ -492,8 +492,7 @@ var STN = {
   closed:     { label: '已关闭', color: '#78716C' }
 };
 var ROLES = {
-  student: { label: '学生', desc: '反馈问题 · 查进度', demo: '2023010245' },
-  teacher: { label: '教师', desc: '反馈问题 · 查进度', demo: '20240115' },
+  teacher: { label: '教师', desc: '提交反馈 · 查进度', demo: '20240115' },
   staff:   { label: '校工', desc: '接单维修 · 转派', demo: 'S01' },
   dept:    { label: '部门处理人', desc: '食堂 / 保卫 / 校办答复', demo: 'C01' },
   admin:   { label: '后勤审核', desc: '核对 · 派单 · 答复', demo: 'ADM' }
@@ -690,7 +689,7 @@ function myTickets() {
 
 /* ---------------------------------- 登录 ---------------------------------- */
 function viewLogin() {
-  var role = S.loginRole || 'student';
+  var role = S.loginRole || 'teacher';
   var health = S.health || {};
   var roles = Object.keys(ROLES).map(function (k) {
     var r = ROLES[k], on = role === k;
@@ -711,14 +710,14 @@ function viewLogin() {
     '<div class="login-top center">' +
       '<img class="login-emblem" src="/assets/school-logo.png" alt="中国人民大学附属中学">' +
       '<h1>校园问题反馈</h1>' +
-      '<p>中国人民大学附属中学 · 师生问题反馈与处理平台</p>' +
+      '<p>中国人民大学附属中学 · 教师问题反馈与处理平台</p>' +
     '</div>' +
     '<div class="login-body">' +
-      '<button class="btn pri full" data-act="go" data-view="report">以访客身份继续 · 直接提交反馈</button>' +
+      '<button class="btn pri full" data-act="go" data-view="report">以教师身份继续 · 直接提交反馈</button>' +
       '<div class="or"><span>校方账号登录</span></div>' +
       '<div class="role-grid">' + roles + '</div>' +
-      '<div class="field" style="margin-top:14px"><label>学号 / 工号 <span class="req">*</span></label>' +
-        '<input class="input" id="loginId" data-model="login.id" placeholder="输入学号或工号，例如 ' + ROLES[role].demo + '" ' +
+      '<div class="field" style="margin-top:14px"><label>工号 <span class="req">*</span></label>' +
+        '<input class="input" id="loginId" data-model="login.id" placeholder="输入工号，例如 ' + ROLES[role].demo + '" ' +
         'value="' + esc(S.loginId || '') + '" autocomplete="username"></div>' +
       '<div class="field"><label>密码 <span class="req">*</span></label>' +
         '<input class="input" id="loginPass" type="password" data-model="login.pass" placeholder="至少 6 位" ' +
@@ -733,7 +732,8 @@ function viewLogin() {
         '<button class="btn sm" data-act="demo" data-role="admin">后勤审核</button>' +
       '</div>' +
       '<div class="login-foot">' +
-        '学生和教师不需要注册，直接提交反馈即可；需要跟踪进度时，用同一台设备的浏览器就能在「我的反馈」里看到。<br>' +
+        '教师不需要注册，直接提交反馈即可；需要跟踪进度时，用同一台设备的浏览器就能在「我的反馈」里看到。<br>' +
+        '本平台面向教师，学生请直接向老师反映，也可在公开墙浏览和附议。<br>' +
         '<b>校工</b> S01～S07 · 密码 123456　<b>部门</b> C01 食堂 / G01 保卫处 / O01 校办 · 密码 123456　<b>后勤</b> ADM · 密码 admin123<br>' +
         '识别模式：' + (health.mode === 'live'
           ? '<b style="color:#15803D">真实模型</b> · ' + esc(health.model || '')
@@ -754,11 +754,11 @@ function tradeOptions() {
 
 function doLogin() {
   if (S.loginBusy) return;
-  var role = S.loginRole || 'student';
+  var role = S.loginRole || 'teacher';
   var id = String(S.loginId || '').trim();
   var pass = String(S.loginPass || '');
-  if (!id) { toast('请输入学号或工号', 'err'); return; }
-  if (id.length < 2) { toast('学号或工号太短了', 'err'); return; }
+  if (!id) { toast('请输入工号', 'err'); return; }
+  if (id.length < 2) { toast('工号太短了', 'err'); return; }
   if (pass.length < 6) { toast('密码至少 6 位', 'err'); return; }
 
   S.loginBusy = true;
@@ -781,6 +781,7 @@ function doLogin() {
 
 function defaultView() {
   if (!S.user) return 'report';
+  if (S.user.role === 'student') return 'feed';
   if (S.user.role === 'admin') return 'review';
   if (S.user.role === 'staff') return 'worker';
   if (S.user.role === 'dept') return 'dept';
@@ -847,7 +848,11 @@ function navItems() {
     return items;
   }
   var r = S.user.role;
-  if (r === 'student' || r === 'teacher') {
+  if (r === 'student') {
+    /* 学生账号只能看，不能提交 */
+    items.push({ k: 'feed', label: '公开墙', ic: 'grid' });
+    items.push({ k: 'mine', label: '我的反馈', ic: 'list' });
+  } else if (r === 'teacher') {
     items.push({ k: 'report', label: '我要反馈', ic: 'camera' });
     items.push({ k: 'mine', label: '我的反馈', ic: 'list' });
     items.push({ k: 'feed', label: '公开墙', ic: 'grid' });
@@ -1069,8 +1074,39 @@ function landingBlocks() {
 }
 
 /* --------------------------------- 反馈入口 --------------------------------- */
+/* 身份确认：本平台只做教师端，学生只看公开墙、可附议，不能提交 */
+function viewIdentityGate() {
+  return '<div class="page-h"><div><h2>我要反馈</h2>' +
+      '<p>本平台面向教师。先确认一下你的身份，再进入反馈。</p></div></div>' +
+    '<div class="type-grid">' +
+      '<button class="type-card" data-act="pick-identity" data-identity="teacher">' +
+        '<span class="ti">' + icon('user', '#B01F2C', 26) + '</span>' +
+        '<b>我是教师</b><small>提交问题反馈，跟踪处理进度</small>' +
+        '<span class="tm">可提交 · 四类问题</span></button>' +
+      '<button class="type-card" data-act="pick-identity" data-identity="student">' +
+        '<span class="ti">' + icon('grid', '#6B5B60', 26) + '</span>' +
+        '<b>我是学生</b><small>浏览公开墙，对遇到的问题点「我也遇到」</small>' +
+        '<span class="tm">只看 · 不提交</span></button>' +
+    '</div>';
+}
+
+function viewStudentNotice() {
+  return '<div class="page-h"><div><h2>我要反馈</h2>' +
+      '<p>本平台目前只面向教师开放提交。</p></div></div>' +
+    '<div class="card"><div class="card-b">' +
+      '<div class="warn blue">同学你好：遇到校园问题，请直接向班主任或任课老师反映，由老师统一提交，处理会更及时、责任也更清楚。<br>' +
+      '你仍然可以在<b>公开墙</b>看到大家反映的问题和校方答复，也可以对遇到的问题点「我也遇到」。</div>' +
+      '<div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">' +
+        '<button class="btn pri" data-act="go" data-view="feed">去公开墙看看</button>' +
+        '<button class="btn ghost" data-act="pick-identity" data-identity="teacher">我是教师，返回提交</button>' +
+      '</div></div></div>';
+}
+
 function viewReport() {
   var r = S.rep;
+  /* 访客先确认身份；已登录的教师直接进入 */
+  if (!S.user && !r.identity) return viewIdentityGate();
+  if (!S.user && r.identity === 'student') return viewStudentNotice();
   var meta = r.type ? typeMeta(r.type) : null;
 
   var cards = Object.keys(S.types).map(function (k) {
@@ -1138,7 +1174,7 @@ function viewReport() {
       '<div class="field"><label>提交方式</label><div class="opt-row">' +
         '<button class="opt' + (r2.anon ? ' on' : '') + '" data-act="toggle-anon">' +
           (r2.anon ? '匿名提交' : '实名提交') + '<small>' +
-          (r2.anon ? '处理方看不到你的学号' : '点一下改为匿名，处理方看不到你是谁') + '</small></button>' +
+          (r2.anon ? '处理方看不到你是谁' : '点一下改为匿名，处理方看不到你是谁') + '</small></button>' +
       '</div></div>' +
       '<div class="field"><label>可见范围</label><div class="opt-row">' +
         '<button class="opt' + (r2.vis === 'public' ? ' on' : '') + '" data-act="set-vis" data-vis="public">' +
@@ -1326,6 +1362,7 @@ function doSubmit() {
   paint();
   api('/api/tickets', {
     type: r.type,
+    role: 'teacher',
     anonymous: !!r.anon,
     visibility: r.vis === 'private' ? 'private' : 'public',
     location: r.loc, desc: r.desc, image: r.img, mode: r.mode || 'mock',
@@ -1339,7 +1376,7 @@ function doSubmit() {
   }).then(function (j) {
     var keepLoc = r.loc;
     S.rep = { type: r.type, img: null, size: '', loc: keepLoc, desc: '', anon: false, vis: 'public',
-              busy: false, step: 0, result: null, submitting: false, merged: null };
+              identity: r.identity, busy: false, step: 0, result: null, submitting: false, merged: null };
     if (j.mergedInto) {
       toast('同位置同类工单 24 小时内已存在，本次已合并到 ' + j.mergedInto, 'ok');
     } else if (meta.mode === 'reply') {
@@ -1571,7 +1608,7 @@ function deptEditor(t) {
       '<div class="grid2 meta" style="margin-top:14px">' +
         '<div class="kv"><span>类型</span><b>' + esc(meta.name) + '</b></div>' +
         '<div class="kv"><span>归属部门</span><b>' + esc(t.dept || meta.dept) + '</b></div>' +
-        '<div class="kv"><span>提交人</span><b>' + esc(t.reporter) + (t.anonymous && t.reporter !== '匿名同学' ? '（匿名）' : '') + '</b></div>' +
+        '<div class="kv"><span>提交人</span><b>' + esc(t.reporter) + (t.anonymous && t.reporter !== '匿名老师' ? '（匿名）' : '') + '</b></div>' +
         '<div class="kv"><span>位置</span><b>' + esc(t.loc || '未提供') + '</b></div>' +
         '<div class="kv"><span>提交时间</span><b>' + fmtTime(t.created) + '</b></div>' +
         '<div class="kv"><span>附议人数</span><b>' + ((t.supports || []).length) + ' 人</b></div>' +
@@ -2500,6 +2537,11 @@ function onClick(e) {
     case 'demo':
       doDemo(el.getAttribute('data-role'));
       break;
+    case 'pick-identity':
+      S.rep.identity = el.getAttribute('data-identity') === 'student' ? 'student' : 'teacher';
+      paint();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      break;
     case 'pick-type':
       var ptype = el.getAttribute('data-type');
       if (S.rep.type !== ptype) {
@@ -2811,7 +2853,7 @@ function renderFileGuard() {
 }
 
 function boot() {
-  S.loginRole = 'student';
+  S.loginRole = 'teacher';
   S.loginId = '';
   S.loginTrade = '';
 

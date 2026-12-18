@@ -78,9 +78,22 @@ async function waitJson(url, tries = 40) {
     };
     const click = async (sel) => ev(`(function(){var e=document.querySelector('${sel}');if(!e)return 0;e.click();return 1})()`);
 
-    console.log('--- 2. 学生登录 ---');
-    await click('[data-role="student"]');
-    await fill('#loginId', '20230001');
+    console.log('--- 0b. 身份闸门 ---');
+    await send('Page.navigate', { url: BASE + '/' });
+    await sleep(1800);
+    check('先选身份（教师/学生）', await ev("document.querySelectorAll('[data-act=\"pick-identity\"]').length") === 2);
+    await click('[data-act="pick-identity"][data-identity="student"]');
+    await sleep(500);
+    check('学生看到只能看的提示', /只面向教师开放提交/.test(await ev("document.body.textContent")));
+    await click('[data-act="pick-identity"][data-identity="teacher"]');
+    await sleep(500);
+    check('教师身份看到四类问题', await ev("document.querySelectorAll('.type-card').length") === 4);
+    await send('Page.navigate', { url: BASE + '/?view=login' });
+    await sleep(1600);
+
+    console.log('--- 2. 教师登录 ---');
+    await click('[data-role="teacher"]');
+    await fill('#loginId', '20249001');
     await fill('#loginPass', 'abc123');
     await click('[data-act="login"]');
     await sleep(2500);
@@ -118,7 +131,7 @@ async function waitJson(url, tries = 40) {
     check('有附议按钮', await ev("document.querySelectorAll('[data-act=\"support\"]').length") > 0);
 
     console.log('--- 5. 越权前端不暴露 ---');
-    check('学生导航无审核派单', !(await ev("document.querySelector('.nav').textContent")).includes('审核派单'));
+    check('教师导航无审核派单', !(await ev("document.querySelector('.nav').textContent")).includes('审核派单'));
 
     console.log('--- 6. 退出与部门登录 ---');
     await click('[data-act="logout"]');

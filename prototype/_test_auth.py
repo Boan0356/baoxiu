@@ -27,7 +27,7 @@ def chk(name, cond, extra=''):
     print(('  OK   ' if cond else ' FAIL  ') + name + (('  ' + str(extra)) if extra else ''))
 
 
-def login(i, p, role='student'):
+def login(i, p, role='teacher'):
     j, c = call('/api/login', {'id': i, 'password': p, 'role': role})
     return j.get('token'), j.get('user') or {}
 
@@ -43,26 +43,26 @@ print('--- 2. 伪造令牌无效 ---')
 j, c = call('/api/tickets', tok='eyJpZCI6IkFETSJ9.fake', m='GET')
 chk('伪造签名被拒', c == 401, str(c))
 
-print('--- 3. 学生只看得到自己的 ---')
-s1, u1 = login('20230001', 'abc123')
-s2, u2 = login('20230002', 'abc123')
+print('--- 3. 教师只看得到自己的 ---')
+s1, u1 = login('20240001', 'abc123')
+s2, u2 = login('20240002', 'abc123')
 r1, _ = call('/api/tickets', {'desc': '教室灯坏了', 'location': 'A101', 'type': 'repair',
                               'result': {'type': 'repair', 'category': 'water', 'priority': 'normal',
                                          'title': '灯坏了', 'description': 'x', 'confidence': 0.9}}, s1)
 t1 = r1.get('ticket') or {}
 j, _ = call('/api/tickets', tok=s1, m='GET')
 lst1 = j.get('tickets') or []
-chk('学生1 看到自己的', any(x['id'] == t1.get('id') for x in lst1), len(lst1))
-chk('学生1 看不到别人', all(x.get('reporter') == u1.get('id') for x in lst1))
+chk('教师1 看到自己的', any(x['id'] == t1.get('id') for x in lst1), len(lst1))
+chk('教师1 看不到别人', all(x.get('reporter') == u1.get('id') for x in lst1))
 j, _ = call('/api/tickets', tok=s2, m='GET')
 lst2 = j.get('tickets') or []
-chk('学生2 看不到学生1 的', all(x['id'] != t1.get('id') for x in lst2))
-j, _ = call('/api/tickets?user=20230001', tok=s2, m='GET')
-chk('URL 里写别人的学号无效', all(x['id'] != t1.get('id') for x in (j.get('tickets') or [])))
+chk('教师2 看不到教师1 的', all(x['id'] != t1.get('id') for x in lst2))
+j, _ = call('/api/tickets?user=20240001', tok=s2, m='GET')
+chk('URL 里写别人的工号无效', all(x['id'] != t1.get('id') for x in (j.get('tickets') or [])))
 
 print('--- 4. 提交人不可伪造 ---')
 r2, _ = call('/api/tickets', {'desc': '冒充别人', 'location': 'B1', 'type': 'suggestion',
-                              'user': '20230002', 'role': 'teacher',
+                              'user': '20240002', 'role': 'teacher',
                               'result': {'type': 'suggestion', 'category': 'other', 'priority': 'normal',
                                          'title': 'x', 'description': 'x', 'confidence': 0.9}}, s1)
 chk('提交人来自令牌而非请求体', (r2.get('ticket') or {}).get('reporter') == u1.get('id'),
@@ -91,7 +91,7 @@ op_token, _ = login('O01', '123456')
 j, c = call('/api/tickets/' + str(ct.get('id')) + '/reply', {'text': '越权答复'}, op_token)
 chk('校办不能答复食堂的单', c == 403, str(c))
 j, c = call('/api/tickets/' + str(ct.get('id')) + '/reply', {'text': '越权答复'}, s2)
-chk('学生不能答复', c == 403, str(c))
+chk('教师不能答复', c == 403, str(c))
 j, c = call('/api/tickets/' + str(ct.get('id')) + '/reply', {'text': '后勤可以'}, login('ADM', 'admin123')[0])
 chk('后勤可以答复', c == 200, str(c))
 
@@ -100,7 +100,7 @@ ad, _ = login('ADM', 'admin123')
 j, c = call('/api/tickets/' + str(t1.get('id')), {'action': 'review', 'assign': True, 'workerId': 'S02'}, ad)
 chk('后勤可以审核派单', c == 200, str(c))
 j, c = call('/api/tickets/' + str(t1.get('id')), {'action': 'review', 'assign': True}, s1)
-chk('学生不能审核派单', c == 403, str(c))
+chk('教师不能审核派单', c == 403, str(c))
 j, c = call('/api/tickets/' + str(t1.get('id')), {'action': 'status', 'to': 'accepted'}, wk)
 chk('非被派校工不能改状态', c == 403, str(c))
 wk2, _ = login('S02', '123456')
@@ -108,12 +108,12 @@ j, c = call('/api/tickets/' + str(t1.get('id')), {'action': 'status', 'to': 'acc
 chk('被派校工可以接单', c == 200, str(c))
 
 print('--- 8. 附议身份 ---')
-j, c = call('/api/tickets/' + str(ct.get('id')) + '/support', {'user': '20230001'}, s2)
+j, c = call('/api/tickets/' + str(ct.get('id')) + '/support', {'user': '20240001'}, s2)
 chk('附议记在令牌身份上', c == 200, str(c))
 j, _ = call('/api/feed', m='GET')
 it = [x for x in (j.get('items') or []) if x['id'] == ct.get('id')]
 chk('公开墙附议数 +1', bool(it) and it[0]['supports'] >= 1, it[0]['supports'] if it else 'not found')
-chk('公开墙不露提交人', all(x['reporter'] in ('匿名同学', '同学', '教师') for x in (j.get('items') or [])))
+chk('公开墙不露提交人', all(x['reporter'] in ('匿名老师', '老师', '教师', '游客') for x in (j.get('items') or [])))
 
 print('--- 9. 通知只能读自己的 ---')
 j, c = call('/api/notices?user=ADM', tok=s1, m='GET')

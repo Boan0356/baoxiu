@@ -39,7 +39,7 @@ print('--- 1. 访客提交 ---')
 k1 = key()
 r, c = call('/api/tickets', {
     'type': 'suggestion', 'desc': '建议在操场增加夜间照明',
-    'location': '操场', 'visibility': 'public',
+    'location': '操场', 'visibility': 'public', 'role': 'teacher',
     'result': {'type': 'suggestion', 'title': '建议操场增加夜间照明',
                'description': '操场东侧夜间照明不足，建议增加照明设施。',
                'category': 'other', 'priority': 'normal', 'confidence': 0.9}
@@ -50,8 +50,15 @@ chk('提交人标记为未验证游客', t1.get('verified') is False and t1.get(
 
 print('--- 2. 没有本地标识时拒绝 ---')
 r, c = call('/api/tickets', {'type': 'suggestion', 'desc': 'x', 'location': 'y',
+                             'role': 'teacher',
                              'result': {'type': 'suggestion', 'title': 'x'}})
 chk('无标识提交被拒', c == 400, r.get('error'))
+
+print('--- 2b. 学生身份不能提交 ---')
+r, c = call('/api/tickets', {'type': 'suggestion', 'desc': '学生想提一条', 'location': '操场',
+                             'role': 'student',
+                             'result': {'type': 'suggestion', 'title': '学生想提一条'}}, guest=key())
+chk('学生身份提交被拒', c == 403 and not r.get('ok'), r.get('error'))
 
 print('--- 3. 我的反馈按设备隔离 ---')
 r, _ = call('/api/tickets/mine', guest=k1)
@@ -102,7 +109,7 @@ chk('统计接口公开', c == 200 and r.get('total', 0) > 0, r.get('total'))
 
 print('--- 8. 匿名反馈的照片不对外 ---')
 r, c = call('/api/tickets', {
-    'type': 'canteen', 'desc': '匿名测试：菜里有异物', 'location': '食堂', 'anonymous': True,
+    'type': 'canteen', 'desc': '匿名测试：菜里有异物', 'location': '食堂', 'anonymous': True, 'role': 'teacher',
     'result': {'type': 'canteen', 'title': '匿名测试', 'description': '匿名测试内容',
                'category': 'other', 'priority': 'normal', 'confidence': 0.9}
 }, guest=key())

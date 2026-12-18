@@ -26,7 +26,7 @@ def call(path, body=None, tok=None, method=None):
             return {'ok': False, 'error': 'HTTP %d' % e.code}
 
 
-def login(i, p, role='student'):
+def login(i, p, role='teacher'):
     j = call('/api/login', {'id': i, 'password': p, 'role': role})
     return j.get('token')
 
@@ -36,7 +36,7 @@ def chk(name, cond, extra=''):
     print(('  OK   ' if cond else ' FAIL  ') + name + (('  ' + str(extra)) if extra else ''))
 
 
-S1 = login('20230001', 'abc123')
+S1 = login('20240003', 'abc123')
 S2 = login('20240001', 'abc123')          # 食堂单的提交人（匿名）
 S3 = login('20240002', 'abc123')
 ADM = login('ADM', 'admin123', 'admin')
@@ -110,7 +110,7 @@ lst = call('/api/tickets', tok=S01)['tickets']
 chk('处理方列表里没有匿名单', all(x['id'] != ids['canteen'] for x in lst))
 lst2 = call('/api/tickets', tok=ADM)['tickets']
 c = [x for x in lst2 if x['id'] == ids['canteen']][0]
-chk('后勤看到的匿名单已脱敏', c['reporter'] == '匿名同学', c['reporter'])
+chk('后勤看到的匿名单已脱敏', c['reporter'] == '匿名老师', c['reporter'])
 own = call('/api/tickets', tok=S2)['tickets']
 chk('本人能看到自己', len(own) >= 1 and own[0]['reporter'] == '20240001')
 
@@ -118,7 +118,7 @@ print('--- 7. 公开墙 ---')
 f = call('/api/feed')
 chk('私密反馈不进公开墙', all(x['id'] != ids['suggestion'] for x in f['items']),
     '共 %d 条' % len(f['items']))
-chk('公开墙全部脱敏', all(x['reporter'] in ('匿名同学', '同学', '教师') for x in f['items']))
+chk('公开墙全部脱敏', all(x['reporter'] in ('匿名老师', '老师', '教师', '游客') for x in f['items']))
 chk('公开墙带答复内容', any(x['replies'] for x in f['items']))
 ft = call('/api/feed?type=canteen')
 chk('按类型筛选', all(x['type'] == 'canteen' for x in ft['items']))
@@ -135,7 +135,7 @@ chk('不能附议自己的', not r.get('ok'), r.get('error'))
 
 print('--- 9. 派工线不回归 ---')
 res = call('/api/recognize', {'desc': '教室日光灯不亮了', 'location': '教学楼 201', 'type': 'repair'}, S1)['result']
-nt = call('/api/tickets', {'desc': '教室日光灯不亮了', 'location': '教学楼 201',
+nt = call('/api/tickets', {'desc': '教室日光灯不亮了', 'location': '教学楼 201', 'role': 'teacher',
                            'type': 'repair', 'visibility': 'public', 'result': res}, S1).get('ticket') or {}
 chk('新报修停在待审核', nt.get('status') == 'pending', nt.get('status'))
 r = call('/api/tickets/' + str(nt.get('id')), {'action': 'review', 'assign': True, 'workerId': 'S01'}, ADM)
